@@ -1,3 +1,7 @@
+/**
+ * Barrel file: re-exports the My Profile tab components and shared types (used by MyProfile.tsx).
+ * Note: src/pages/auth/register/ has a separate set of similarly named components for registration.
+ */
 export { default as PersonalDetails } from "./PersonalDetails";
 export type { PersonalDetailsHandle } from "./PersonalDetails";
 export { default as LocationDetails } from "./LocationDetails";

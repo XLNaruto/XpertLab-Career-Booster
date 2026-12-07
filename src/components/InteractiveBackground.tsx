@@ -1,3 +1,7 @@
+/**
+ * Decorative panel wrapper with a mouse-following glow, click ripples, parallax orbs and floating shapes.
+ * Used by Login and Register pages; wrap content in it: <InteractiveBackground>{...}</InteractiveBackground>.
+ */
 import { useState, useRef, useCallback } from "react";
 import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 
@@ -7,6 +11,7 @@ interface Ripple {
   y: number;
 }
 
+/** Renders `children` on top of the animated decoration layer. */
 const InteractiveBackground = ({ children }: { children: React.ReactNode }) => {
   const [ripples, setRipples] = useState<Ripple[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -40,6 +45,7 @@ const InteractiveBackground = ({ children }: { children: React.ReactNode }) => {
   const sPX = [s0X, s1X, s2X, s3X, s4X, s5X];
   const sPY = [s0Y, s1Y, s2Y, s3Y, s4Y, s5Y];
 
+  // Tracks the cursor position relative to the panel (drives spotlight + parallax).
   const handleMouseMove = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (!panelRef.current) return;
@@ -50,6 +56,7 @@ const InteractiveBackground = ({ children }: { children: React.ReactNode }) => {
     [mouseX, mouseY]
   );
 
+  // Adds a ripple at the click point and removes it after 1s.
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (!panelRef.current) return;

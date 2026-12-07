@@ -1,3 +1,7 @@
+/**
+ * Zod validation schemas for the My Profile tabs. Not wired as a form resolver: each tab calls safeParse() in its save().
+ * Registration uses its own copy in src/pages/auth/register/schemas.ts.
+ */
 import { z } from "zod";
 
 const NAME_REGEX = /^[A-Za-z']+$/;
@@ -5,12 +9,14 @@ const USERNAME_REGEX = /^[A-Za-z0-9]+$/;
 const EMAIL_REGEX =
   /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
 
+// Phone is valid if it has 10–15 digits (non-digits ignored).
 const isValidPhone = (v?: string | null) => {
   if (!v) return false;
   const digits = v.replace(/\D/g, "");
   return digits.length >= 10 && digits.length <= 15;
 };
 
+// Personal Details tab. Password is optional for existing trainees (blank = keep current) but must match confirm.
 export const personalDetailsSchema = z
   .object({
     prefix: z.string().trim().min(1, "Please Select Prefix"),
@@ -120,6 +126,7 @@ export const personalDetailsSchema = z
 
 export type PersonalDetailsValues = z.infer<typeof personalDetailsSchema>;
 
+// Guardian Details tab: at least one guardian, each with type, relation, name and mobile.
 export const guardianDetailsSchema = z.object({
   guardians: z
     .array(
@@ -155,6 +162,7 @@ export const guardianDetailsSchema = z.object({
 
 export type GuardianDetailsValues = z.infer<typeof guardianDetailsSchema>;
 
+// Education Details tab: required fields depend on type (SSC/HSC skip "education") and completed vs pursuing.
 export const educationDetailsSchema = z
   .object({
     educations: z
@@ -218,6 +226,7 @@ export const educationDetailsSchema = z
 
 export type EducationDetailsValues = z.infer<typeof educationDetailsSchema>;
 
+// Location Details: current + permanent address. (Not imported by LocationDetails.tsx, which uses Controller rules.)
 export const locationDetailsSchema = z.object({
   stateId: z.string().trim().min(1, "Please Select State"),
   cityId: z.string().trim().min(1, "Please Select City"),
@@ -229,6 +238,7 @@ export const locationDetailsSchema = z.object({
 
 export type LocationDetailsValues = z.infer<typeof locationDetailsSchema>;
 
+// Course Details: computer is required when no laptop (hasLaptop 0). Unused here since that tab is read-only.
 export const courseDetailsSchema = z
   .object({
     enrollmentType: z.string().trim().min(1, "Please Select Enrollment Type"),
@@ -260,6 +270,7 @@ export const courseDetailsSchema = z
 
 export type CourseDetailsValues = z.infer<typeof courseDetailsSchema>;
 
+// Documents tab: 12-digit Aadhar number and every compulsory document uploaded.
 export const documentsSchema = z
   .object({
     aadharNumber: z
@@ -297,6 +308,7 @@ export const documentsSchema = z
 
 export type DocumentsValues = z.infer<typeof documentsSchema>;
 
+// Field names belonging to the Personal Details tab.
 export const personalDetailsFieldNames = [
   "prefix",
   "firstName",

@@ -1,3 +1,7 @@
+/**
+ * Celebration dialog shown when a tutor approves a trainee's exercise.
+ * Used by pages/exercise/ExerciseDetail.tsx. Purely presentational (no API calls).
+ */
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { CheckCircle2, Trophy, Star, Sparkles, X } from "lucide-react";
 
@@ -8,6 +12,7 @@ interface ApprovalPopupProps {
   tutorName?: string;
 }
 
+/** Controlled by the parent via `open`/`onClose`; shows the approved exercise title and tutor name. */
 const ApprovalPopup = ({ open, onClose, exerciseTitle, tutorName = "your tutor" }: ApprovalPopupProps) => {
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>

@@ -1,3 +1,6 @@
+/** Shared TypeScript types for the multi-step registration wizard (Register.tsx + register/ steps). */
+
+/** One guardian row in step 3 (empty traineeguardiandetailId = not yet saved on server). */
 export interface Guardian {
   traineeguardiandetailId: string;
   guardianType: string;
@@ -8,6 +11,7 @@ export interface Guardian {
   mobileNumber2: string;
 }
 
+/** One education row in step 4 (values kept as strings to match the API/form). */
 export interface Education {
   traineeeducationdetailId: string;
   educationType: string;
@@ -23,6 +27,7 @@ export interface Education {
   showInCertificate: string;
 }
 
+/** The whole wizard's form state, held in Register.tsx and shared by all 6 steps. */
 export interface RegisterFormData {
   // Server-issued after step 1 save
   traineeId: string;
@@ -74,6 +79,7 @@ export interface RegisterFormData {
   documents: TraineeDocument[];
 }
 
+/** One required/optional document slot in step 6 (url = already-uploaded file). */
 export interface TraineeDocument {
   traineedocumentId: string;
   name: string;

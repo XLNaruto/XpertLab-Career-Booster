@@ -1,3 +1,7 @@
+/**
+ * Exercise list for one technology (route /exercises/list?data=<encrypted {technologyId, name}>; imported as
+ * `SubExerciseList` in App.tsx). Shows exercises in order with request status; unlocked cards open /exercises/details.
+ */
 import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { ChevronRight, ArrowRight, ArrowLeft, Code2, PackageOpen, Sparkles, Lock } from "lucide-react";
@@ -66,6 +70,7 @@ const statusConfig: Record<string, StatusConfig> = {
   },
 };
 
+// Look up badge config for a status (case-insensitive); unknown statuses get a neutral badge.
 const getStatusConfig = (status?: string): StatusConfig | null => {
   if (!status) return null;
   return (
@@ -76,14 +81,17 @@ const getStatusConfig = (status?: string): StatusConfig | null => {
   );
 };
 
+/** Exercise list component for the technology chosen on the previous page. */
 const ExerciseList = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  // technologyId + name arrive via the encrypted `data` query param from ExerciseTechnologyList.
   const { technologyId = "", name = "" } = decryptUrlData(searchParams.get("data"));
 
   const [data, setData] = useState<ExerciseListData>(emptyData);
   const [loading, setLoading] = useState(true);
 
+  // Fetch exercises for the technology (POST private/trainee/exercise/list), sorted by `order`.
   const exerciseListApiCall = async () => {
     setLoading(true);
     const response: any = await postData(
@@ -109,6 +117,7 @@ const ExerciseList = () => {
     setLoading(false);
   };
 
+  // Runs when technologyId changes: reload the list.
   useEffect(() => {
     if (technologyId) exerciseListApiCall();
   }, [technologyId]);
@@ -309,6 +318,7 @@ const ExerciseList = () => {
                   visible: { opacity: 1, y: 0, scale: 1, transition: { type: "spring" as const, stiffness: 300, damping: 24 } },
                 }}
               >
+                {/* Opens the detail page; ids + name travel as an encrypted `data` query param */}
                 <Link
                   to={`/exercises/details?data=${encryptUrlData({
                     trainingexerciseId: exercise.trainingexerciseId,

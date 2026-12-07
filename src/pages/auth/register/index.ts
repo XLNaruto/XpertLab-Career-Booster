@@ -1,3 +1,4 @@
+/** Barrel file: re-exports the 6 registration step components, shared types and schemas for Register.tsx. */
 export { default as PersonalDetails } from "./PersonalDetails";
 export type { StepHandle } from "./PersonalDetails";
 export { default as LocationDetails } from "./LocationDetails";

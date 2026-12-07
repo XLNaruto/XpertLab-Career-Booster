@@ -1,3 +1,7 @@
+/**
+ * Step 2 of the multi-step registration wizard in Register.tsx: current and permanent
+ * address (state/city dropdowns from master APIs + free-text address).
+ */
 import {
   forwardRef,
   useEffect,
@@ -14,8 +18,10 @@ import type { StepHandle } from "./PersonalDetails";
 import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 
+// react-select option shape (ids are kept as strings).
 type Option = { value: string; label: string };
 
+/** onSaved: called after a successful save so Register.tsx can advance. */
 type LocationDetailsProps = {
   onSaved?: () => void;
 };
@@ -30,6 +36,7 @@ const locationFields = [
   "permanentAddress",
 ] as const;
 
+/** Step 2 form; uses the shared wizard form via useFormContext and exposes save() via ref. */
 const LocationDetails = forwardRef<StepHandle, LocationDetailsProps>(
   ({ onSaved }, ref) => {
     const methods = useFormContext<RegisterFormData>();
@@ -53,6 +60,7 @@ const LocationDetails = forwardRef<StepHandle, LocationDetailsProps>(
     const address = methods.watch("address");
     const permanentStateId = methods.watch("permanentStateId");
 
+    /** Loads all states for the dropdowns ("master/state/list", elevel 2). */
     const stateListApiCall = async () => {
       var response: any = await postData(
         "master/state/list",
@@ -75,6 +83,7 @@ const LocationDetails = forwardRef<StepHandle, LocationDetailsProps>(
       }
     };
 
+    // On mount: fetch the state list once.
     useEffect(() => {
       stateListApiCall();
     }, []);
@@ -113,6 +122,7 @@ const LocationDetails = forwardRef<StepHandle, LocationDetailsProps>(
       }
     };
 
+    // Reload city options whenever the current / permanent state changes ("master/city/list").
     useEffect(() => {
       cityListApiCall(stateId, setCityList);
     }, [stateId]);
@@ -138,6 +148,7 @@ const LocationDetails = forwardRef<StepHandle, LocationDetailsProps>(
     }, [sameAsCurrent, stateId, cityId, address, methods]);
 
     // fetch existing location details
+    // (address fields come from the same "trainee/personaldetail/get" endpoint as step 1)
     const traineeLocationDetailApiCall = async (id: string) => {
       const param = { traineeId: id };
       const response: any = await postData(
@@ -191,6 +202,7 @@ const LocationDetails = forwardRef<StepHandle, LocationDetailsProps>(
       }
     };
 
+    // When traineeId is known, prefill saved address data once per id.
     useEffect(() => {
       if (traineeId && fetchedForRef.current !== traineeId) {
         fetchedForRef.current = traineeId;
@@ -234,6 +246,7 @@ const LocationDetails = forwardRef<StepHandle, LocationDetailsProps>(
       }
     };
 
+    /** save(): validates with locationDetailsSchema, then POSTs JSON to "trainee/personaldetail/saveLocation" (elevel 2). */
     useImperativeHandle(
       ref,
       () => ({

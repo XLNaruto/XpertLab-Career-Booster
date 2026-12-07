@@ -1,3 +1,7 @@
+/**
+ * "Documents" tab of the My Profile page (MyProfile.tsx). READ-ONLY view of Aadhar number + uploaded documents.
+ * Trainees must contact the Trainee Head to change them. Upload UI exists only in src/pages/auth/register/Documents.tsx.
+ */
 import { useFormContext } from "react-hook-form";
 import { FileText, CheckCircle, Eye, Info } from "lucide-react";
 import DocumentLightbox from "@/components/DocumentLightbox";
@@ -14,6 +18,7 @@ import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 import { documentsSchema } from "./schemas";
 
+/** Ref handle. Note: MyProfile's saveActiveTab does NOT call this save() (the tab just goes "Next"). */
 export type DocumentDetailsHandle = {
   save: () => Promise<boolean>;
 };
@@ -22,14 +27,17 @@ type DocumentDetailsProps = {
   onSaved?: () => void;
 };
 
+// True if the file path looks like an image (shows a thumbnail instead of a file icon).
 const isImage = (path: string) => /\.(jpe?g|png|gif|webp|bmp)$/i.test(path);
 
+// A required/optional document type from `master/traineedocument/list`.
 type MasterDocument = {
   traineedocumentId: string;
   name: string;
   isCompulsory: number | boolean;
 };
 
+/** Shows one card per master document type, filled in with the trainee's uploaded file if any. */
 const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
   ({ onSaved }, ref) => {
     const methods = useFormContext<ProfileFormData>();
@@ -46,6 +54,7 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
     const traineeId = methods.watch("traineeId");
     const documents = methods.watch("documents") || [];
 
+    // Merge master document types with the trainee's uploaded files (matched by traineedocumentId).
     const buildInitialDocuments = (
       list: MasterDocument[],
       existing: TraineeDocument[] = [],
@@ -63,6 +72,7 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
         };
       });
 
+    // Fetch the master list of document types (Aadhar, photo, ...).
     const traineeDocumentListApiCall = async (): Promise<MasterDocument[]> => {
       const response: any = await postData(
         "master/traineedocument/list",
@@ -87,6 +97,8 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
       }
     };
 
+    // Fetch the trainee's uploaded documents + Aadhar number (`private/trainee/documentdetail/list`).
+    // Handles several response shapes (array / list / documents).
     const documentDetailListApiCall = async (
       id: string,
       list: MasterDocument[],
@@ -126,6 +138,7 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
       }
     };
 
+    // On mount: load document types; show empty cards if traineeId isn't known yet.
     useEffect(() => {
       (async () => {
         const list = await traineeDocumentListApiCall();
@@ -135,6 +148,7 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
       })();
     }, []);
 
+    // Once both traineeId and the master list are ready: fetch the trainee's documents (once per trainee).
     useEffect(() => {
       if (
         traineeId &&
@@ -146,6 +160,7 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
       }
     }, [traineeId, masterList]);
 
+    // Live validation after the first save attempt (Aadhar + compulsory documents).
     useEffect(() => {
       const sub = methods.watch((_v, { name }) => {
         if (!name || !submittedRef.current) return;
@@ -169,6 +184,7 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
       return () => sub.unsubscribe();
     }, [methods]);
 
+    // save(): validates and POSTs to `private/trainee/documentdetail/save`. Currently unused by MyProfile (tab is read-only).
     useImperativeHandle(
       ref,
       () => ({
@@ -257,6 +273,7 @@ const Documents = forwardRef<DocumentDetailsHandle, DocumentDetailsProps>(
             </p>
           )}
         </div>
+        {/* Document cards (view only) */}
         <div>
           <label className={labelClass}>Documents</label>
           <div className="grid lg:grid-cols-3 xl:grid-cols-4 gap-3 items-stretch">

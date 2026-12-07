@@ -1,3 +1,7 @@
+/**
+ * My Profile page (route `/profile`, see App.tsx): profile banner + 7 tabs for the logged-in trainee.
+ * Owns ONE shared react-hook-form for all tabs; each tab component lives in ./components.
+ */
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useForm, FormProvider } from "react-hook-form";
@@ -34,6 +38,9 @@ import { EducationDetailsHandle } from "./components/EducationDetails";
 import { CourseDetailsHandle } from "./components/CourseDetails";
 import { DocumentDetailsHandle } from "./components/Documents";
 
+// Tab order and labels. Labels are also the `?tab=` URL value (e.g. /profile?tab=Fee%20History).
+// Editable: Personal, Location, Guardian, Education. Read-only: Course, Documents, Fee History.
+// Clicking a tab header switches WITHOUT saving; only "Save & Next" saves.
 const tabs = [
   { label: "Personal Details", icon: User, component: PersonalDetails },
   { label: "Location Details", icon: MapPinned, component: LocationDetails },
@@ -44,6 +51,7 @@ const tabs = [
   { label: "Fee History", icon: IndianRupee, component: FeeHistory },
 ];
 
+/** Profile page component: loads the trainee's data, renders the active tab and Back / Save & Next buttons. */
 const MyProfile = () => {
   const [searchParams] = useSearchParams();
   const initialTab = tabs.find((t) => t.label === searchParams.get("tab"))?.label;
@@ -56,6 +64,7 @@ const MyProfile = () => {
     profilePicture: "",
   });
 
+  // Refs to each tab so the "Save & Next" button can call that tab's save().
   const personalRef = useRef<PersonalDetailsHandle | null>(null);
   const locationRef = useRef<LocationDetailsHandle | null>(null);
   const guardianRef = useRef<GuardianDetailsHandle | null>(null);
@@ -63,6 +72,7 @@ const MyProfile = () => {
   const courseRef = useRef<CourseDetailsHandle | null>(null);
   const documentsRef = useRef<DocumentDetailsHandle | null>(null);
 
+  // Shared form for every tab (passed down via FormProvider). No zod resolver: each tab validates in its own save().
   const methods = useForm<ProfileFormData>({
     defaultValues: {
       traineeId: "",
@@ -124,6 +134,8 @@ const MyProfile = () => {
     },
   });
 
+  // Load personal + location data (`private/trainee/personaldetail/get`) into the form and the top banner.
+  // Setting `traineeId` here is what triggers the other tabs to fetch their own data.
   const fetchPersonalDetails = async () => {
     const traineeId = getEncodedCookie("traineeId");
     if (!traineeId) return;
@@ -188,10 +200,13 @@ const MyProfile = () => {
     }
   };
 
+  // On mount: load the profile once.
   useEffect(() => {
     fetchPersonalDetails();
   }, []);
 
+  // Save the current tab via its ref. Returns false if validation/API failed (stay on tab).
+  // Documents and Fee History are not saved here (read-only), so they always return true.
   const saveActiveTab = async (): Promise<boolean> => {
     if (activeTab === "Personal Details" && personalRef.current) {
       return personalRef.current.save();
@@ -214,6 +229,7 @@ const MyProfile = () => {
   const currentTabIndex = tabs.findIndex((t) => t.label === activeTab);
   const ActiveComponent = tabs[currentTabIndex]?.component;
 
+  // "Save & Next": save the current tab, then move to the next one only if the save succeeded.
   const handleNext = async () => {
     const ok = await saveActiveTab();
     if (!ok) return;
@@ -222,6 +238,7 @@ const MyProfile = () => {
     }
   };
 
+  // "Back": go to the previous tab without saving.
   const handleBack = () => {
     if (currentTabIndex > 0) {
       setActiveTab(tabs[currentTabIndex - 1].label);

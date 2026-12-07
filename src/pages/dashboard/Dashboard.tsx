@@ -1,3 +1,7 @@
+/**
+ * Trainee home page (route /dashboard): greeting, profile completion, attendance stats + calendar,
+ * training progress, charts and a "more courses" carousel. Also shows the welcome / daily greeting popups.
+ */
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion, useInView } from "motion/react";
@@ -69,6 +73,7 @@ type DashboardAnalysis = {
   } | null;
 };
 
+// Default (all-zero) analysis used before the API responds and to fill missing fields.
 const emptyAnalysis: DashboardAnalysis = {
   trainingProgress: { totalDays: 0, completedDays: 0, remainingDays: 0, percentage: 0 },
   feePayment: { totalFee: 0, paidFee: 0, pendingFee: 0, percentPaid: 0 },
@@ -118,6 +123,9 @@ type AdvertiseCourse = {
   laptopRequired: number;
   courseName: string;
   isCoursePurchased: boolean;
+  // false when the course can't be bought any more (e.g. a removed duration the
+  // trainee already owns). Such courses are shown as bought, never offered.
+  isAvailable?: boolean;
   technologies?: { technologyId: number; name: string; learningOrder: number }[];
 };
 
@@ -144,6 +152,7 @@ const useTypewriter = (text: string, speed = 60, delay = 300) => {
   const [displayed, setDisplayed] = useState("");
   const [done, setDone] = useState(false);
 
+  // Restarts the typing animation whenever the text (e.g. greeting with first name) changes.
   useEffect(() => {
     setDisplayed("");
     setDone(false);
@@ -172,6 +181,7 @@ const CountUpCard = ({ stat, index }: { stat: StatCard; index: number }) => {
   const target = stat.value;
   const [count, setCount] = useState(0);
 
+  // Once the card scrolls into view: count from 0 up to the value over ~1.2s.
   useEffect(() => {
     if (!isInView) return;
     const duration = 1200;
@@ -241,6 +251,7 @@ const AttendanceCalendar = ({
 }) => {
   const [currentDate, setCurrentDate] = useState(new Date());
 
+  // Month change in the calendar → tell the parent so it refetches that month's calendar data.
   const handleNavigate = useCallback(
     (date: Date) => {
       setCurrentDate(date);
@@ -283,6 +294,7 @@ const AttendanceCalendar = ({
   const todayStr = calendar?.today || "";
   const courseStartStr = calendar?.courseStartDate || "";
 
+  // Custom react-big-calendar renderers (toolbar + per-day cell colouring by status).
   const components = useMemo(() => ({
     toolbar: (props: ToolbarProps) => <CustomToolbar label={props.label} onNavigate={props.onNavigate} />,
     month: {
@@ -564,6 +576,7 @@ const Dashboard = () => {
   // Per-section completion flags, served directly by personaldetail/get
   const [completedStep, setCompletedStep] = useState<Record<string, boolean>>({});
 
+  // POST personaldetail/get (traineeId from cookie): first name for the greeting + profile completion flags.
   const fetchPersonalDetails = async () => {
     const traineeId = getEncodedCookie("traineeId");
     if (!traineeId) return;
@@ -582,10 +595,12 @@ const Dashboard = () => {
     }
   };
 
+  // Runs once on mount: load personal details.
   useEffect(() => {
     fetchPersonalDetails();
   }, []);
 
+  // POST dashboard/analysis: attendance, training progress, course info. Merged over emptyAnalysis so missing fields stay safe.
   const dashboardAnalysisApiCall = async () => {
     const response: any = await postData(
       "private/trainee/dashboard/analysis",
@@ -613,6 +628,7 @@ const Dashboard = () => {
     }
   };
 
+  // POST coursedetail/advertise: courses for the "Explore More Courses" carousel (deduped, purchased flagged).
   const advertiseApiCall = async () => {
     const response: any = await postData(
       "private/trainee/coursedetail/advertise",
@@ -634,9 +650,15 @@ const Dashboard = () => {
       seen.add(key);
       return true;
     });
-    setAdvertiseCourses(unique);
+    setAdvertiseCourses(
+      unique.map((c) => ({
+        ...c,
+        isCoursePurchased: c.isCoursePurchased || c.isAvailable === false,
+      })),
+    );
   };
 
+  // POST dashboard/calendar for a month (1–12): day statuses + holidays. Also called by the calendar on month change.
   const dashboardCalendarApiCall = async (month: number, year: number) => {
     const response: any = await postData(
       "private/trainee/dashboard/calendar",
@@ -653,6 +675,7 @@ const Dashboard = () => {
     }
   };
 
+  // Runs once on mount: load analysis, the current month's calendar and advertised courses.
   useEffect(() => {
     dashboardAnalysisApiCall();
     dashboardCalendarApiCall(moment().month() + 1, moment().year());
@@ -747,6 +770,7 @@ const Dashboard = () => {
     return groups;
   }, []);
 
+  // On mount: watch the attendance card's size so the sibling Training card can match its height.
   useEffect(() => {
     if (!attendanceRef.current) return;
     const observer = new ResizeObserver(([entry]) => {
@@ -758,6 +782,7 @@ const Dashboard = () => {
 
   return (
     <>
+      {/* Popups: welcome first, then the daily greeting once welcome is done */}
       <WelcomePopup onDone={() => setWelcomeDone(true)} />
       <DailyGreetingPopup name={firstName} active={welcomeDone} />
       <div className="flex-1 px-10 pb-10">
@@ -930,6 +955,7 @@ const Dashboard = () => {
             </div>
 
             {/* Section chips */}
+            {/* Each chip links to /profile?tab=<section> to open that profile tab */}
             <div className="flex-1 w-full grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {profileSections.map((s, i) => (
                 <motion.div

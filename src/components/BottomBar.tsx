@@ -1,5 +1,10 @@
+/**
+ * Footer of the public Welcome page: animated technology "pills" + copyright line.
+ * Used by pages/welcome/Welcome.tsx.
+ */
 import { motion } from "framer-motion";
 
+// Technology labels shown as pills (edit this list to change them).
 const pills = ["HTML5", "CSS3", "JavaScript", "React", "Node.js", "Python", "Laravel","Flutter"];
 
 const pillVariants = {
@@ -12,6 +17,7 @@ const pillVariants = {
   }),
 };
 
+/** Static footer bar; no props. */
 const BottomBar = () => (
   <motion.div
     initial={{ opacity: 0, y: 30 }}

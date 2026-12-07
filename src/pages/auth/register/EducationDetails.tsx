@@ -1,3 +1,7 @@
+/**
+ * Step 4 of the multi-step registration wizard in Register.tsx: list of education rows
+ * (board, institute, year, percentage, marksheet upload, "show in certificate" pick).
+ */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useFormContext, Controller, useFieldArray } from "react-hook-form";
 import Select from "react-select";
@@ -14,12 +18,15 @@ import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 import DocumentLightbox from "@/components/DocumentLightbox";
 
+// react-select option shape.
 type Option = { value: string; label: string };
 
+/** onSaved: called after a successful save so Register.tsx can advance. */
 type EducationDetailsProps = {
   onSaved?: () => void;
 };
 
+// Education types; SSC/HSC rows don't need the free-text "education" field.
 const educationTypeList: Option[] = [
   { value: "SSC", label: "SSC" },
   { value: "HSC", label: "HSC" },
@@ -29,6 +36,7 @@ const educationTypeList: Option[] = [
   { value: "PHD", label: "PhD" },
 ];
 
+// Extensions accepted by the drag-and-drop uploader.
 const FILE_TYPES = ["JPG", "JPEG", "PNG", "PDF"];
 
 // Year-month is stored and sent as "YYYY-MM". fromApiYearMonth also accepts legacy "M-YYYY".
@@ -40,6 +48,7 @@ const fromApiYearMonth = (v: string) => {
   return `${y}-${String(parseInt(m, 10)).padStart(2, "0")}`;
 };
 
+// Convert between "YYYY-MM" strings (form/API) and Date objects (month picker).
 const stringToDate = (v: string): Date | null => {
   if (!v) return null;
   const [y, m] = v.split("-");
@@ -51,6 +60,7 @@ const dateToString = (d: Date | null): string => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
+/** Step 4 form; edits the shared "educations" array via useFieldArray and exposes save() via ref. */
 const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSaved }, ref) => {
   const methods = useFormContext<RegisterFormData>();
   const { control, formState: { errors }, watch } = methods;
@@ -66,6 +76,7 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
   const traineeId = methods.watch("traineeId");
   const educationsWatch = watch("educations");
 
+  /** Loads board options ("master/board/list"). */
   const boardListApiCall = async () => {
     var response: any = await postData("master/board/list", {}, apiHeader(false, 2));
     if (
@@ -83,6 +94,7 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     }
   };
 
+  /** Loads institute options ("master/institute/list"). */
   const instituteListApiCall = async () => {
     var response: any = await postData("master/institute/list", {}, apiHeader(false, 2));
     if (
@@ -100,11 +112,13 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     }
   };
 
+  // On mount: fetch board and institute dropdown options.
   useEffect(() => {
     boardListApiCall();
     instituteListApiCall();
   }, []);
 
+  /** Loads saved education rows ("trainee/educationdetail/list") and normalises them into form shape. */
   const educationListApiCall = async (id: string) => {
     const param = { traineeId: id };
     var response: any = await postData("trainee/educationdetail/list", param, apiHeader(false, 2));
@@ -137,6 +151,7 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     }
   };
 
+  // When traineeId is known, prefill saved education rows once per id.
   useEffect(() => {
     if (traineeId && fetchedForRef.current !== traineeId) {
       fetchedForRef.current = traineeId;
@@ -144,6 +159,10 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     }
   }, [traineeId]);
 
+  /**
+   * Uploads a marksheet immediately on pick (JPG/PNG/PDF, max 5MB) to "trainee/educationdetail/uploadDocument"
+   * (multipart, elevel 2). Only the returned file name/url is stored in the row and sent on save.
+   */
   const handleDocumentChange = async (file: File, index: number) => {
     if (!file) return;
     const validTypes = ["image/jpeg", "image/png", "application/pdf"];
@@ -172,11 +191,13 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     }
   };
 
+  // Removes a row (the first row can never be removed).
   const handleRemoveField = (index: number) => {
     if (index === 0) return;
     remove(index);
   };
 
+  // Clears a row's dependent fields when its education type changes.
   const resetRowOnTypeChange = (index: number) => {
     methods.setValue(`educations.${index}.passingYear`, "");
     methods.setValue(`educations.${index}.academicYear`, "");
@@ -189,6 +210,7 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     methods.setValue(`educations.${index}.url`, "");
   };
 
+  // Clears year/percentage/document when toggling between "completed" and "pursuing".
   const resetRowOnPursuingChange = (index: number) => {
     methods.setValue(`educations.${index}.passingYear`, "");
     methods.setValue(`educations.${index}.academicYear`, "");
@@ -197,6 +219,7 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     methods.setValue(`educations.${index}.url`, "");
   };
 
+  // Live re-validation of education fields after the first Save attempt.
   useEffect(() => {
     const sub = methods.watch((_v, { name }) => {
       if (!name || !submittedRef.current) return;
@@ -212,6 +235,10 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
     return () => sub.unsubscribe();
   }, [methods]);
 
+  /**
+   * save(): validates rows, requires one row marked "show in certificate", then POSTs
+   * { education: [...] } to "trainee/educationdetail/save" (elevel 2).
+   */
   useImperativeHandle(ref, () => ({
     save: async () => {
       submittedRef.current = true;
@@ -265,6 +292,7 @@ const EducationDetails = forwardRef<StepHandle, EducationDetailsProps>(({ onSave
 
   return (
     <div className="space-y-5">
+      {/* One card per education row */}
       {fields.map((field, idx) => {
         const row = educationsWatch?.[idx];
         const isCompleted = row?.isCompleted === "1";

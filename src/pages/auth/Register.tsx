@@ -1,3 +1,7 @@
+/**
+ * Registration wizard (route "/register"): hosts the 6 step components from ./register,
+ * owns the shared react-hook-form state, and tracks progress in an encrypted `?data=` URL param.
+ */
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useForm, FormProvider } from "react-hook-form";
@@ -26,9 +30,11 @@ import type { RegisterFormData } from "./register";
 
 const TOTAL_STEPS = 6;
 
+/** Keeps a number within [min, max]. */
 const clamp = (n: number, min: number, max: number) =>
   Math.min(Math.max(n, min), max);
 
+/** Converts the API's completedStep flags into a count of consecutive finished steps (0-6). */
 const completedStepFromApi = (cs: any): number => {
   const order = [
     cs?.basicDetail,
@@ -46,6 +52,7 @@ const completedStepFromApi = (cs: any): number => {
   return n;
 };
 
+// Sidebar labels for the 6 wizard steps (order must match the step components below).
 const steps = [
   { num: 1, title: "Personal Details", desc: "Name, gender & contact" },
   { num: 2, title: "Location Details", desc: "State, city & address" },
@@ -55,10 +62,12 @@ const steps = [
   { num: 6, title: "Documents", desc: "ID & document uploads" },
 ];
 
+/** Wizard page: left sidebar of steps, right card showing the current step's form. */
 const Register = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // Read {traineeId, completedStep, step} from the encrypted ?data= param (set by Login or by writeUrl).
   const initialPayload: any = (() => {
     const raw = searchParams.get("data");
     if (!raw) return {};
@@ -85,6 +94,7 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
 
+  /** Persists progress in the URL (encrypted ?data=) so a refresh resumes on the same step. */
   const writeUrl = (
     nextStep: number,
     nextCompleted: number,
@@ -99,12 +109,14 @@ const Register = () => {
     setSearchParams({ data: encryptUrlData(payload) || "" }, { replace: true });
   };
 
+  /** Moves to step n without saving (used by Back and sidebar clicks). */
   const goToStep = (n: number) => {
     const next = clamp(n, 1, TOTAL_STEPS);
     setStepState(next);
     writeUrl(next, completedStep);
   };
 
+  // One form for the whole wizard; steps read/write it via useFormContext (see FormProvider below).
   const methods = useForm<RegisterFormData>({
     mode: "onSubmit",
     reValidateMode: "onSubmit",
@@ -169,6 +181,7 @@ const Register = () => {
     },
   });
 
+  // Each step exposes save() through its ref; "Save & Next" calls it, and the step calls onSaved on success.
   const personalRef = useRef<StepHandle | null>(null);
   const locationRef = useRef<StepHandle | null>(null);
   const guardianRef = useRef<StepHandle | null>(null);
@@ -176,6 +189,8 @@ const Register = () => {
   const courseRef = useRef<StepHandle | null>(null);
   const documentsRef = useRef<StepHandle | null>(null);
 
+  // On mount (resume case only): re-check real progress via "trainee/personaldetail/get" (elevel 2)
+  // so the user can't jump past their last completed step by editing the URL.
   useEffect(() => {
     if (!initialTraineeId) return;
     methods.setValue("traineeId", initialTraineeId);
@@ -202,6 +217,7 @@ const Register = () => {
     })();
   }, []);
 
+  /** Called by a step after a successful save: marks it complete and advances one step. */
   const handleSaved = (savedTraineeId?: string) => {
     const nextCompleted = Math.max(completedStep, step);
     const nextStep = Math.min(step + 1, TOTAL_STEPS);
@@ -210,6 +226,7 @@ const Register = () => {
     writeUrl(nextStep, nextCompleted, savedTraineeId);
   };
 
+  /** "Save & Next": triggers the current step's save(); navigation happens in handleSaved. */
   const handleNext = async () => {
     if (step === 1) {
       setLoading(true);
@@ -245,6 +262,7 @@ const Register = () => {
     goToStep(step + 1);
   };
 
+  /** Sidebar navigation: allows any completed step or the next unlocked one. */
   const handleSidebarClick = (target: number) => {
     if (target <= completedStep + 1) {
       goToStep(target);
@@ -253,11 +271,13 @@ const Register = () => {
     }
   };
 
+  // Native form submit handler. Not used in practice: all buttons are type="button" and save per step.
   const onSubmit = (data: RegisterFormData) => {
     console.log(data);
     navigate("/dashboard");
   };
 
+  /** Final "Save" on step 6: uploads documents; Documents' onSaved shows success and redirects to /login. */
   const handleFinalSubmit = async () => {
     setLoading(true);
     await documentsRef.current?.save();
@@ -382,6 +402,7 @@ const Register = () => {
 
               <FormProvider {...methods}>
                 <form onSubmit={methods.handleSubmit(onSubmit)}>
+                  {/* Current step (only one step component is mounted at a time) */}
                   {step === 1 ? (
                     <PersonalDetails
                       ref={personalRef}
@@ -474,6 +495,7 @@ const Register = () => {
         </InteractiveBackground>
       </div>
 
+      {/* Success overlay shown after step 6 saves, before redirecting to /login */}
       <AnimatePresence>
         {showSuccess && (
           <motion.div

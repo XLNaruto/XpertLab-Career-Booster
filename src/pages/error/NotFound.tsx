@@ -1,8 +1,10 @@
+/** 404 page (catch-all route "*"): animated "404" with Home / Go Back buttons. Logs the bad path to the console. */
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Home, RefreshCw, Search, Ghost } from "lucide-react";
 
+// A small dot that floats up the screen forever (decorative).
 const FloatingParticle = ({ delay, x, size }: { delay: number; x: number; size: number }) => (
   <motion.div
     className="absolute rounded-full bg-primary/20"
@@ -22,9 +24,11 @@ const FloatingParticle = ({ delay, x, size }: { delay: number; x: number; size: 
   />
 );
 
+// Big heading that plays a short "glitch" animation every 3 seconds.
 const GlitchText = ({ text }: { text: string }) => {
   const [isGlitching, setIsGlitching] = useState(false);
 
+  // On mount: start a 3s interval that toggles the glitch on for 200ms.
   useEffect(() => {
     const interval = setInterval(() => {
       setIsGlitching(true);
@@ -70,6 +74,7 @@ const GlitchText = ({ text }: { text: string }) => {
   );
 };
 
+/** 404 page component. */
 const NotFound = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -77,6 +82,7 @@ const NotFound = () => {
   const [clickCount, setClickCount] = useState(0);
   const [showEaster, setShowEaster] = useState(false);
 
+  // Whenever the path changes: log the missing route for debugging.
   useEffect(() => {
     console.error(
       "404 Error: User attempted to access non-existent route:",
@@ -84,6 +90,7 @@ const NotFound = () => {
     );
   }, [location.pathname]);
 
+  // Track the mouse (as a small offset) so the background glow follows it.
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
     const rect = e.currentTarget.getBoundingClientRect();
     setMousePos({
@@ -92,6 +99,7 @@ const NotFound = () => {
     });
   }, []);
 
+  // Easter egg: 5 clicks on the ghost shows a hidden message for 3 seconds.
   const handleGhostClick = () => {
     const next = clickCount + 1;
     setClickCount(next);

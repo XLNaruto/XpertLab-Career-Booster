@@ -1,3 +1,7 @@
+/**
+ * "Education Details" tab of the My Profile page (MyProfile.tsx): repeatable education rows with document upload.
+ * Editable. Uses `private/trainee/educationdetail/{list,uploadDocument,save}`. Register flow has its own copy in src/pages/auth/register/.
+ */
 import { useFormContext, Controller, useFieldArray } from "react-hook-form";
 import Select from "react-select";
 import DatePicker from "react-date-picker";
@@ -33,6 +37,7 @@ import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 import { apiHeader, postData } from "@/utils/ApiHelper";
 import DocumentLightbox from "@/components/DocumentLightbox";
 
+/** Methods MyProfile calls through the ref (save on "Save & Next"). */
 export type EducationDetailsHandle = {
   save: () => Promise<boolean>;
 };
@@ -62,6 +67,7 @@ const fromApiYearMonth = (v: string) => {
   return `${y}-${String(parseInt(m, 10)).padStart(2, "0")}`;
 };
 
+// "YYYY-MM" -> Date (1st of month) for the month picker.
 const stringToDate = (v: string): Date | null => {
   if (!v) return null;
   const [y, m] = v.split("-");
@@ -69,11 +75,16 @@ const stringToDate = (v: string): Date | null => {
   return new Date(parseInt(y, 10), parseInt(m, 10) - 1, 1);
 };
 
+// Date -> "YYYY-MM" for storing in the form.
 const dateToString = (d: Date | null): string => {
   if (!d) return "";
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 };
 
+/**
+ * Education list form using the shared MyProfile form (`educations` field array).
+ * Completed rows need passing year + percentage + document; pursuing rows need academic year only.
+ */
 const EducationDetails = forwardRef<
   EducationDetailsHandle,
   EducationDetailsProps
@@ -99,6 +110,7 @@ const EducationDetails = forwardRef<
   const traineeId = methods.watch("traineeId");
   const educationsWatch = watch("educations");
 
+  // Fetch board/university options (`master/board/list`).
   const boardListApiCall = async () => {
     var response: any = await postData(
       "master/board/list",
@@ -120,6 +132,7 @@ const EducationDetails = forwardRef<
     }
   };
 
+  // Fetch institute options (`master/institute/list`).
   const instituteListApiCall = async () => {
     var response: any = await postData(
       "master/institute/list",
@@ -141,11 +154,13 @@ const EducationDetails = forwardRef<
     }
   };
 
+  // On mount: load board and institute dropdowns once.
   useEffect(() => {
     boardListApiCall();
     instituteListApiCall();
   }, []);
 
+  // Load the trainee's saved education rows into the form (keeps default row if none).
   const educationListApiCall = async (id: string) => {
     const param = { traineeId: id };
     var response: any = await postData(
@@ -181,6 +196,7 @@ const EducationDetails = forwardRef<
     }
   };
 
+  // When traineeId is available (set by MyProfile's profile fetch): load education rows once per trainee.
   useEffect(() => {
     if (traineeId && fetchedForRef.current !== traineeId) {
       fetchedForRef.current = traineeId;
@@ -188,6 +204,8 @@ const EducationDetails = forwardRef<
     }
   }, [traineeId]);
 
+  // Upload a row's document immediately (JPG/PNG/PDF, max 5MB) and store the returned path/url in that row.
+  // The file is only linked to the education record when the tab is saved.
   const handleDocumentChange = async (file: File, index: number) => {
     if (!file) return;
     const validTypes = ["image/jpeg", "image/png", "application/pdf"];
@@ -223,11 +241,13 @@ const EducationDetails = forwardRef<
     }
   };
 
+  // Remove an education row (the first row can never be removed).
   const handleRemoveField = (index: number) => {
     if (index === 0) return;
     remove(index);
   };
 
+  // Clear the whole row when Education Type changes.
   const resetRowOnTypeChange = (index: number) => {
     methods.setValue(`educations.${index}.passingYear`, "");
     methods.setValue(`educations.${index}.academicYear`, "");
@@ -240,6 +260,7 @@ const EducationDetails = forwardRef<
     methods.setValue(`educations.${index}.url`, "");
   };
 
+  // Clear year/percentage/document when the "Education Completed" toggle flips.
   const resetRowOnPursuingChange = (index: number) => {
     methods.setValue(`educations.${index}.passingYear`, "");
     methods.setValue(`educations.${index}.academicYear`, "");
@@ -248,6 +269,7 @@ const EducationDetails = forwardRef<
     methods.setValue(`educations.${index}.url`, "");
   };
 
+  // Live validation: after the first save attempt, re-validates an education field whenever it changes.
   useEffect(() => {
     const sub = methods.watch((_v, { name }) => {
       if (!name || !submittedRef.current) return;
@@ -270,6 +292,7 @@ const EducationDetails = forwardRef<
     return () => sub.unsubscribe();
   }, [methods]);
 
+  // Exposes save(): validates with educationDetailsSchema, then POSTs all rows. Pursuing rows send percentage "0".
   useImperativeHandle(
     ref,
     () => ({
@@ -599,6 +622,7 @@ const EducationDetails = forwardRef<
                 )}
               </div>
 
+              {/* Document upload (completed education only) */}
               {isCompleted && (
                 <div>
                   <label className={labelClass}>

@@ -1,7 +1,12 @@
+/**
+ * Top bar of the public Welcome page: logo + "Sign In" and "Enroll Now" (register) buttons.
+ * Used by pages/welcome/Welcome.tsx. (Logged-in pages use the nav inside MainLayout instead.)
+ */
 import { toAbsoluteUrl } from "@/utils/reusable";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 
+/** Static navbar; no props. */
 const Navbar = () => (
   <motion.nav
     initial={{ y: -40, opacity: 0 }}

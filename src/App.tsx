@@ -1,3 +1,7 @@
+/**
+ * Root component: sets up global providers (React Query, tooltips, toasts) and all app routes.
+ * Rendered by src/main.tsx. Add new pages here, above the catch-all "*" route.
+ */
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,11 +23,17 @@ import NotFound from "./pages/error/NotFound";
 import MainLayout from "./components/layout/MainLayout";
 import { PrivateRoute, PublicRoute } from "./components/auth/RouteGuards";
 
+// BASE_URL comes from Vite's `base` config; used as the router basename (app may be served from a sub-path).
 const { BASE_URL } = import.meta.env;
 const queryClient = new QueryClient();
 
+// GOTCHA: all console output is silenced app-wide. Comment this line out while debugging locally.
 console.log = console.warn = console.error = () => {};
 
+/**
+ * Route map. PublicRoute = only for logged-out users (welcome/login/register);
+ * PrivateRoute + MainLayout = logged-in pages with the shared navbar/sidebar.
+ */
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -31,11 +41,13 @@ const App = () => (
       <Sonner />
       <BrowserRouter basename={BASE_URL}>
         <Routes>
+          {/* Public pages: logged-in users are redirected to /dashboard */}
           <Route element={<PublicRoute />}>
             <Route path="/" element={<Welcome />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
           </Route>
+          {/* Protected pages: logged-out users are redirected to /login */}
           <Route element={<PrivateRoute />}>
             <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />

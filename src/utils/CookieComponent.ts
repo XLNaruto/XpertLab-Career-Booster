@@ -1,3 +1,7 @@
+/**
+ * Low-level cookie helpers. GOTCHA: every name is auto-prefixed with "xlcb-" (e.g. "token" -> "xlcb-token").
+ * Used by ApiHelper.tsx and reusable.ts (which encrypts name + value on top via get/setEncodedCookie).
+ */
 /* eslint-disable no-useless-escape */
 // DOCS: https://javascript.info/cookie
 
@@ -108,6 +112,7 @@ export function deleteCookie(name: any) {
 //   });
 // }
 
+/** Deletes every "xlcb-" cookie (i.e. logs the user out). Called on logout and on API 401/403. */
 export function clearCookies() {
 
   const cookies = document.cookie.split(";");

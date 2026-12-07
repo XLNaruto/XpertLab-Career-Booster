@@ -1,7 +1,12 @@
+/**
+ * shadcn/ui toast store + useToast hook (global in-memory state, no Context). Rendered by <Toaster /> in App.tsx.
+ * Note: most pages use sonner toasts via toasterrormsg/toastsuccessmsg in utils/reusable.ts instead.
+ */
 import * as React from "react";
 
 import type { ToastActionElement, ToastProps } from "@/components/ui/toast";
 
+// Only 1 toast visible at a time; dismissed toasts are removed from state after this delay (ms).
 const TOAST_LIMIT = 1;
 const TOAST_REMOVE_DELAY = 1000000;
 
@@ -52,6 +57,7 @@ interface State {
 
 const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
 
+// Schedules a dismissed toast to be fully removed after TOAST_REMOVE_DELAY.
 const addToRemoveQueue = (toastId: string) => {
   if (toastTimeouts.has(toastId)) {
     return;
@@ -68,6 +74,7 @@ const addToRemoveQueue = (toastId: string) => {
   toastTimeouts.set(toastId, timeout);
 };
 
+/** Pure state transitions for add / update / dismiss / remove toast actions. */
 export const reducer = (state: State, action: Action): State => {
   switch (action.type) {
     case "ADD_TOAST":
@@ -125,6 +132,7 @@ const listeners: Array<(state: State) => void> = [];
 
 let memoryState: State = { toasts: [] };
 
+// Updates the module-level state and notifies every mounted useToast() subscriber.
 function dispatch(action: Action) {
   memoryState = reducer(memoryState, action);
   listeners.forEach((listener) => {
@@ -134,6 +142,7 @@ function dispatch(action: Action) {
 
 type Toast = Omit<ToasterToast, "id">;
 
+/** Shows a toast from anywhere (no hook needed). Returns { id, dismiss, update }. */
 function toast({ ...props }: Toast) {
   const id = genId();
 
@@ -163,9 +172,11 @@ function toast({ ...props }: Toast) {
   };
 }
 
+/** Hook giving the current toasts plus toast()/dismiss(); used by the <Toaster /> component. */
 function useToast() {
   const [state, setState] = React.useState<State>(memoryState);
 
+  // Subscribes this component to toast state changes; unsubscribes on unmount.
   React.useEffect(() => {
     listeners.push(setState);
     return () => {

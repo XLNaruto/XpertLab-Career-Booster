@@ -1,3 +1,7 @@
+/**
+ * Step 6 (final) of the multi-step registration wizard in Register.tsx: Aadhar number and
+ * document uploads. Its successful save completes registration (Register then redirects to /login).
+ */
 import {
   forwardRef,
   useEffect,
@@ -16,20 +20,25 @@ import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 import DocumentLightbox from "@/components/DocumentLightbox";
 
+// Extensions accepted by the drag-and-drop uploader.
 const fileTypes = ["JPG", "JPEG", "PNG", "PDF"];
 
+// True if the path looks like an image (used to choose thumbnail vs. file icon).
 const isImage = (path: string) => /\.(jpe?g|png|gif|webp|bmp)$/i.test(path);
 
+/** A document type from the master list (e.g. Aadhar card, photo) and whether it is compulsory. */
 type MasterDocument = {
   traineedocumentId: string;
   name: string;
   isCompulsory: number | boolean;
 };
 
+/** onSaved: called after the final save; Register.tsx shows the success overlay. */
 type DocumentsProps = {
   onSaved?: () => void;
 };
 
+/** Step 6 form; one upload slot per master document type, stored in the shared "documents" field. */
 const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
   const methods = useFormContext<RegisterFormData>();
   const {
@@ -45,6 +54,7 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
   const traineeId = methods.watch("traineeId");
   const documents = methods.watch("documents") || [];
 
+  /** Builds one form row per master document type, filling in any already-uploaded file. */
   const buildInitialDocuments = (
     list: MasterDocument[],
     existing: TraineeDocument[] = [],
@@ -62,6 +72,7 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
       };
     });
 
+  /** Loads the list of document types to collect ("master/traineedocument/list", elevel 2). */
   const traineeDocumentListApiCall = async (): Promise<MasterDocument[]> => {
     const response: any = await postData(
       "master/traineedocument/list",
@@ -86,6 +97,7 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
     }
   };
 
+  /** Loads the trainee's uploaded documents + Aadhar number ("trainee/documentdetail/list") and merges them into the rows. */
   const documentDetailListApiCall = async (
     id: string,
     list: MasterDocument[],
@@ -121,6 +133,7 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
     }
   };
 
+  // On mount: load document types; with no traineeId yet, start with empty rows.
   useEffect(() => {
     (async () => {
       const list = await traineeDocumentListApiCall();
@@ -130,6 +143,7 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
     })();
   }, []);
 
+  // Once both traineeId and the master list are ready, fetch saved documents (once per id).
   useEffect(() => {
     if (traineeId && masterList.length && fetchedForRef.current !== traineeId) {
       fetchedForRef.current = traineeId;
@@ -137,6 +151,10 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
     }
   }, [traineeId, masterList]);
 
+  /**
+   * Uploads a file immediately on pick (JPG/PNG/PDF, max 5MB) to "trainee/documentdetail/uploadDocument"
+   * (multipart, elevel 2). Only the returned path is kept in the row and sent on save.
+   */
   const handleDocumentChange = async (file: File, index: number) => {
     if (!file) return;
     const validTypes = ["image/jpeg", "image/png", "application/pdf"];
@@ -174,6 +192,7 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
     }
   };
 
+  // Clears a slot locally (nothing is deleted on the server until the next save).
   const handleRemoveDocument = (index: number) => {
     const current = methods.getValues(`documents.${index}`);
     methods.setValue(`documents.${index}`, {
@@ -183,6 +202,7 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
     });
   };
 
+  // Live re-validation of Aadhar/documents after the first Save attempt.
   useEffect(() => {
     const sub = methods.watch((_v, { name }) => {
       if (!name || !submittedRef.current) return;
@@ -206,6 +226,10 @@ const Documents = forwardRef<StepHandle, DocumentsProps>(({ onSaved }, ref) => {
     return () => sub.unsubscribe();
   }, [methods]);
 
+  /**
+   * save(): validates Aadhar + compulsory docs, then POSTs to "trainee/documentdetail/save" (elevel 2)
+   * with only the slots that have a file. Called from Register's final "Save" button.
+   */
   useImperativeHandle(
     ref,
     () => ({

@@ -1,3 +1,7 @@
+/**
+ * Exam result page (route /exam/result?data=<encrypted {examallocationId, name}>): score ring + stats
+ * from POST private/trainee/exam/result. Auto-redirects to /dashboard after 60s.
+ */
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -62,9 +66,11 @@ const formatDuration = (start?: string, end?: string): string => {
   return h > 0 ? `${h}h ${pad(m)}m ${pad(s)}s` : `${m}m ${pad(s)}s`;
 };
 
+/** Result page component: fetches the result, computes stats and runs the redirect countdown. */
 const ExamResult = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  // Exam id + name come from the encrypted `data` query param (set by ExamDetail).
   const { examallocationId = "", name = "" } = decryptUrlData(searchParams.get("data"));
 
   const [loading, setLoading] = useState(true);
@@ -74,6 +80,7 @@ const ExamResult = () => {
   // under it (the nav is translucent, so any overlap/gap shows through).
   const [navHeight, setNavHeight] = useState(0);
 
+  // Fetch the exam result (POST private/trainee/exam/result).
   const examResultApiCall = async () => {
     setLoading(true);
     const response: any = await postData(
@@ -92,6 +99,7 @@ const ExamResult = () => {
     setLoading(false);
   };
 
+  // Runs when the exam id changes: load the result.
   useEffect(() => {
     if (examallocationId) examResultApiCall();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -138,6 +146,7 @@ const ExamResult = () => {
   const examName = result?.exam?.name || name;
   const questions = result?.questions || [];
 
+  // Derived score stats; server totals are preferred, falling back to counting the questions.
   const stats = useMemo(() => {
     const total = result?.totalQuestions ?? questions.length;
     const totalMarks = result?.totalMarks ?? total;

@@ -1,12 +1,19 @@
+/**
+ * Full-screen canvas background with slowly drifting coloured blur "orbs".
+ * Used by MainLayout, Welcome, Login and Register pages (sits behind content at z-0).
+ */
 import { useEffect, useRef } from "react";
 
+// One gradient circle: position (x,y), radius r, colour c, velocity (vx,vy).
 interface Orb {
   x: number; y: number; r: number; c: string; vx: number; vy: number;
 }
 
+/** Renders the animated canvas; no props. */
 const AnimatedBackground = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  // On mount: size canvas to the window, start the requestAnimationFrame loop; cleanup stops it.
   useEffect(() => {
     const canvas = canvasRef.current!;
     const ctx = canvas.getContext("2d")!;

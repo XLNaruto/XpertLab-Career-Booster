@@ -1,3 +1,7 @@
+/**
+ * Exam list page (route /exam): shows the trainee's allocated exams and lets them start/resume one.
+ * Opens /exam/details?data=<encrypted {examallocationId, name}> (see encryptUrlData).
+ */
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { ChevronRight, FileText, Play, RotateCw, CheckCircle2, Ban, Clock, ListChecks, PackageOpen, Sparkles, ArrowLeft, Loader2, Award } from "lucide-react";
@@ -37,6 +41,7 @@ const statusMeta: Record<string, { label: string; className: string; icon: typeo
   TERMINATED: { label: "Terminated", className: "bg-red-500/15 text-red-700", icon: Ban },
 };
 
+/** Exam list component: loads exams, renders status cards, handles Start/Resume. */
 const Exam = () => {
   const navigate = useNavigate();
   const [data, setData] = useState<ExamListData>(emptyData);
@@ -44,6 +49,7 @@ const Exam = () => {
   // examallocationId currently being started (to show a spinner on its button)
   const [startingId, setStartingId] = useState<string | null>(null);
 
+  // Fetch the trainee's exams (POST private/trainee/exam/list).
   const examListApiCall = async () => {
     setLoading(true);
     const response: any = await postData(
@@ -65,10 +71,12 @@ const Exam = () => {
     setLoading(false);
   };
 
+  // Runs once on mount: load the exam list.
   useEffect(() => {
     examListApiCall();
   }, []);
 
+  // Navigate to the exam screen; exam id + name travel as an encrypted `data` query param.
   const goToDetail = (exam: ApiExam) =>
     navigate(
       `/exam/details?data=${encryptUrlData({

@@ -1,15 +1,23 @@
+/**
+ * Full-screen viewer for an uploaded document (image or PDF), rendered via a portal into <body>.
+ * Used by the Documents/EducationDetails steps in auth/register and myprofile.
+ */
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
+// Pass url=null to hide the lightbox.
 type DocumentLightboxProps = {
   url: string | null;
   onClose: () => void;
 };
 
+// True if the URL ends in .pdf (query string allowed) -> shown in an iframe instead of <img>.
 const isPdf = (url: string) => /\.pdf(\?.*)?$/i.test(url);
 
+/** Shows the document at `url`; closes on backdrop click, X button or Escape. */
 const DocumentLightbox = ({ url, onClose }: DocumentLightboxProps) => {
+  // While open: listen for Escape and lock page scroll; both are undone on close.
   useEffect(() => {
     if (!url) return;
     const onKey = (e: KeyboardEvent) => {

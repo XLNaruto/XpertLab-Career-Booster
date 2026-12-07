@@ -1,3 +1,7 @@
+/**
+ * Shell for all logged-in pages (wraps them in App.tsx): animated background, top nav, profile avatar and logout.
+ * Child pages render in <Outlet /> and can call `refreshFeedbackStatus` via useOutletContext().
+ */
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
@@ -17,6 +21,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+// Top nav links. Feedback/Exam are shown conditionally (see visibleNavItems below).
 const navItems = [
   { label: "Dashboard", path: "/dashboard" },
   { label: "Exercises", path: "/exercises" },
@@ -39,12 +44,14 @@ const MainLayout = () => {
   // one exam is assigned.
   const [hasExams, setHasExams] = useState(false);
 
+  // Logout = client-side only: clear all xlcb- cookies and go to /login (no logout API call).
   const handleLogout = () => {
     clearCookies();
     setLogoutOpen(false);
     navigate("/login");
   };
 
+  // Loads trainee name + photo for the avatar in the nav (encryption level 2).
   const fetchProfile = async () => {
     const traineeId = getEncodedCookie("traineeId");
     if (!traineeId) return;
@@ -100,21 +107,25 @@ const MainLayout = () => {
     }
   };
 
+  // On mount: load profile for the avatar.
   useEffect(() => {
     fetchProfile();
   }, []);
 
+  // On every route change: refresh feedback/exam status so nav items show/hide correctly.
   useEffect(() => {
     fetchFeedbackStatus();
     fetchExamStatus();
   }, [location.pathname]);
 
+  // Rules: Feedback shows only until submitted; Exam shows only after feedback is submitted AND exams exist.
   const visibleNavItems = navItems.filter((item) => {
     if (item.path === "/feedback") return !feedbackSubmitted;
     if (item.path === "/exam") return hasExams && feedbackSubmitted;
     return true;
   });
 
+  // Scroll to top whenever the page (route) changes.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [location.pathname]);
@@ -228,6 +239,7 @@ const MainLayout = () => {
         <Outlet context={{ refreshFeedbackStatus: fetchFeedbackStatus }} />
       </div>
 
+      {/* LOGOUT CONFIRMATION DIALOG */}
       <AlertDialog open={logoutOpen} onOpenChange={setLogoutOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -1,3 +1,7 @@
+/**
+ * "Guardian Details" tab of the My Profile page (MyProfile.tsx): repeatable list of guardians (add/remove).
+ * Editable. Loads `private/trainee/guardiandetail/list`, saves all rows via `private/trainee/guardiandetail/save`.
+ */
 import { useFormContext, Controller, useFieldArray } from "react-hook-form";
 import Select from "react-select";
 import { User, Users, Phone } from "lucide-react";
@@ -21,6 +25,7 @@ import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 import { guardianDetailsSchema } from "./schemas";
 import PhoneInput from "react-phone-input-2";
 
+/** Methods MyProfile calls through the ref (save on "Save & Next"). */
 export type GuardianDetailsHandle = {
   save: () => Promise<boolean>;
 };
@@ -33,6 +38,10 @@ type Option = { value: string; label: string };
 
 const phoneInputContainerClass = "phone-input--custom";
 
+/**
+ * Guardian list form using the shared MyProfile form (`guardians` field array).
+ * FAMILY guardians pick a relation from a dropdown; OTHER guardians type a free-text "Position".
+ */
 const GuardianDetails = forwardRef<GuardianDetailsHandle, GuardianDetailsProps>(
   ({ onSaved }, ref) => {
     const methods = useFormContext<ProfileFormData>();
@@ -59,6 +68,7 @@ const GuardianDetails = forwardRef<GuardianDetailsHandle, GuardianDetailsProps>(
     const traineeId = methods.watch("traineeId");
     const guardiansWatch = watch("guardians");
 
+    // Fetch FAMILY relation options (father, mother, ...) for the Relation dropdown.
     const relationListApiCall = async () => {
       var response: any = await postData(
         "trainee/guardiandetail/relationList",
@@ -81,10 +91,12 @@ const GuardianDetails = forwardRef<GuardianDetailsHandle, GuardianDetailsProps>(
       }
     };
 
+    // On mount: load relation options once.
     useEffect(() => {
       relationListApiCall();
     }, []);
 
+    // Load the trainee's saved guardians and replace the field array with them (keeps default row if none).
     const guardianListApiCall = async (id: string) => {
       const param = { traineeId: id };
       var response: any = await postData(
@@ -117,6 +129,7 @@ const GuardianDetails = forwardRef<GuardianDetailsHandle, GuardianDetailsProps>(
       }
     };
 
+    // When traineeId becomes available (set by MyProfile's profile fetch): load guardians once per trainee.
     useEffect(() => {
       if (traineeId && fetchedForRef.current !== traineeId) {
         fetchedForRef.current = traineeId;
@@ -147,6 +160,7 @@ const GuardianDetails = forwardRef<GuardianDetailsHandle, GuardianDetailsProps>(
       return () => sub.unsubscribe();
     }, [methods]);
 
+    // Exposes save(): validates with guardianDetailsSchema, then POSTs all guardians. Rows without an id are created.
     useImperativeHandle(
       ref,
       () => ({
@@ -202,6 +216,7 @@ const GuardianDetails = forwardRef<GuardianDetailsHandle, GuardianDetailsProps>(
 
     return (
       <>
+        {/* One card per guardian */}
         <div className="space-y-5">
           {fields.map((field, idx) => {
             const currentType = guardiansWatch?.[idx]?.guardianType;

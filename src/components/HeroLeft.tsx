@@ -1,11 +1,17 @@
+/**
+ * Left half of the Welcome page hero: headline, intro text, "Start Learning" CTA and animated stats.
+ * Used by pages/welcome/Welcome.tsx.
+ */
 import { Link } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 
+/** Animates a number from 0 to `target` once the attached `ref` element scrolls into view. */
 const useCountUp = (target: number, duration = 1800, delay = 600) => {
   const [count, setCount] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
 
+  // Watches visibility with IntersectionObserver; starts the eased count-up once (then disconnects).
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -38,6 +44,7 @@ const useCountUp = (target: number, duration = 1800, delay = 600) => {
   return { count, ref };
 };
 
+// A single stat (e.g. "30+ Professional Trainers") using useCountUp.
 const CountUpStat = ({ num, suffix, label }: { num: number; suffix: string; label: string }) => {
   const { count, ref } = useCountUp(num);
   return (
@@ -50,6 +57,7 @@ const CountUpStat = ({ num, suffix, label }: { num: number; suffix: string; labe
   );
 };
 
+/** Static hero content; no props. */
 const HeroLeft = () => (
   <div className="max-w-[560px]">
     {/* Eyebrow */}

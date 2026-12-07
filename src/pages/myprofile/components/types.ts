@@ -1,3 +1,6 @@
+/** Shared TypeScript types for the My Profile form (MyProfile.tsx and its tab components). */
+
+// One guardian row in the Guardian Details tab.
 export interface Guardian {
   traineeguardiandetailId: string;
   guardianType: string;
@@ -8,6 +11,7 @@ export interface Guardian {
   mobileNumber2: string;
 }
 
+// One education row in the Education Details tab (years stored as "YYYY-MM", isCompleted "0"/"1").
 export interface Education {
   traineeeducationdetailId: string;
   educationType: string;
@@ -22,6 +26,7 @@ export interface Education {
   url: string;
 }
 
+// All fields of the single shared profile form, grouped by tab.
 export interface ProfileFormData {
   // Personal Details
   traineeId: string;
@@ -72,6 +77,7 @@ export interface ProfileFormData {
 }
 
 
+// One document card in the Documents tab (master doc type + uploaded file, if any).
 export interface TraineeDocument {
   traineedocumentId: string;
   name: string;

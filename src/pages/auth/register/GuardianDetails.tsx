@@ -1,3 +1,7 @@
+/**
+ * Step 3 of the multi-step registration wizard in Register.tsx: one or more guardians
+ * (dynamic list via useFieldArray on the shared "guardians" field).
+ */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useFormContext, Controller, useFieldArray } from "react-hook-form";
 import Select from "react-select";
@@ -11,14 +15,17 @@ import type { StepHandle } from "./PersonalDetails";
 import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 
+// react-select option shape.
 type Option = { value: string; label: string };
 
+/** onSaved: called after a successful save so Register.tsx can advance. */
 type GuardianDetailsProps = {
   onSaved?: () => void;
 };
 
 const phoneInputContainerClass = "phone-input--custom";
 
+/** Step 3 form. FAMILY guardians pick a relation from a list; OTHER guardians type a free-text position. */
 const GuardianDetails = forwardRef<StepHandle, GuardianDetailsProps>(({ onSaved }, ref) => {
   const methods = useFormContext<RegisterFormData>();
   const { register, control, formState: { errors }, watch } = methods;
@@ -36,6 +43,7 @@ const GuardianDetails = forwardRef<StepHandle, GuardianDetailsProps>(({ onSaved 
   const traineeId = methods.watch("traineeId");
   const guardiansWatch = watch("guardians");
 
+  /** Loads FAMILY relation options ("trainee/guardiandetail/relationList", elevel 2). */
   const relationListApiCall = async () => {
     var response: any = await postData("trainee/guardiandetail/relationList", {}, apiHeader(false, 2));
 
@@ -54,10 +62,12 @@ const GuardianDetails = forwardRef<StepHandle, GuardianDetailsProps>(({ onSaved 
     }
   };
 
+  // On mount: fetch the relation options once.
   useEffect(() => {
     relationListApiCall();
   }, []);
 
+  /** Loads saved guardians ("trainee/guardiandetail/list") and replaces the form rows with them. */
   const guardianListApiCall = async (id: string) => {
     const param = { traineeId: id };
     var response: any = await postData("trainee/guardiandetail/list", param, apiHeader(false, 2));
@@ -86,6 +96,7 @@ const GuardianDetails = forwardRef<StepHandle, GuardianDetailsProps>(({ onSaved 
     }
   };
 
+  // When traineeId is known, prefill saved guardians once per id.
   useEffect(() => {
     if (traineeId && fetchedForRef.current !== traineeId) {
       fetchedForRef.current = traineeId;
@@ -109,6 +120,10 @@ const GuardianDetails = forwardRef<StepHandle, GuardianDetailsProps>(({ onSaved 
     return () => sub.unsubscribe();
   }, [methods]);
 
+  /**
+   * save(): validates all rows, then POSTs { guardian: [...] } to "trainee/guardiandetail/save" (elevel 2).
+   * Rows with a traineeguardiandetailId are updates; rows without one are created.
+   */
   useImperativeHandle(ref, () => ({
     save: async () => {
       submittedRef.current = true;
@@ -153,6 +168,7 @@ const GuardianDetails = forwardRef<StepHandle, GuardianDetailsProps>(({ onSaved 
 
   return (
     <div className="space-y-5">
+      {/* One card per guardian row */}
       {fields.map((field, idx) => {
         const currentType = guardiansWatch?.[idx]?.guardianType;
         const isFamily = currentType === "FAMILY";

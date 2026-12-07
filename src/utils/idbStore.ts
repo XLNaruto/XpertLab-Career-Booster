@@ -1,3 +1,6 @@
+/**
+ * IndexedDB helpers (DB "career-booster", store "kv"). Used by DailyGreetingPopup to remember per-day flags.
+ */
 // Minimal IndexedDB key/value store (no external deps).
 // Used for small client-side flags like "daily greeting already shown".
 
@@ -7,6 +10,7 @@ const DB_VERSION = 1;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
+// Opens the DB once (cached promise) and creates the "kv" store on first run.
 const getDB = (): Promise<IDBDatabase> => {
   if (typeof indexedDB === "undefined") {
     return Promise.reject(new Error("IndexedDB is not available"));

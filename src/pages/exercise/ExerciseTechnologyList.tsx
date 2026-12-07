@@ -1,3 +1,7 @@
+/**
+ * Exercise technologies page (route /exercises/technology; imported as `ExerciseList` in App.tsx):
+ * grid of the trainee's technologies with progress. Locked ones aren't clickable; others open /exercises/list.
+ */
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, ChevronLeft, Code2, Palette, Globe, Database, Smartphone, Server, Layers, BookOpen, CheckCircle2, PackageOpen, Sparkles, Lock } from "lucide-react";
@@ -5,6 +9,7 @@ import { motion } from "framer-motion";
 import { apiHeader, postData } from "@/utils/ApiHelper";
 import { encryptUrlData, toasterrormsg } from "@/utils/reusable";
 
+// Static sample data (not used by this page — it renders API data); not imported elsewhere either.
 export const technologies = [
   { id: "html", name: "HTML5", icon: <Globe className="w-6 h-6" />, count: 12, color: "from-orange-500 to-orange-600", bg: "bg-orange-500/10 text-orange-600" },
   { id: "css", name: "CSS3", icon: <Palette className="w-6 h-6" />, count: 15, color: "from-blue-500 to-blue-600", bg: "bg-blue-500/10 text-blue-600" },
@@ -55,12 +60,14 @@ const cardVariants = {
   },
 };
 
+/** Technology grid component: fetches technologies, paginates them, navigates on click. */
 const ExerciseTechnologyList = () => {
   const navigate = useNavigate();
   const [technologyList, setTechnologyList] = useState<ApiTechnology[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Fetch technologies (POST private/trainee/exercise/technologies), sorted by learningOrder.
   const technologiesApiCall = async () => {
     setLoading(true);
     const response: any = await postData(
@@ -83,6 +90,7 @@ const ExerciseTechnologyList = () => {
     setLoading(false);
   };
 
+  // Runs once on mount: load technologies.
   useEffect(() => {
     technologiesApiCall();
   }, []);
@@ -293,6 +301,7 @@ const ExerciseTechnologyList = () => {
                   variants={cardVariants}
                   whileHover={{ y: -6, scale: 1.02 }}
                   whileTap={{ scale: 0.97 }}
+                  // Pass technologyId + name to the exercise list as an encrypted `data` query param.
                   onClick={() =>
                     navigate(
                       `/exercises/list?data=${encryptUrlData({

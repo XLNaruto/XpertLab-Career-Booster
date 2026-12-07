@@ -1,3 +1,7 @@
+/**
+ * Shared helpers used across pages: XOR encryption (API payloads, cookies, URL state), encrypted cookies,
+ * toasts, SweetAlert confirm dialogs, react-select styles, Jodit editor configs and date/number formatters.
+ */
 import CryptoJS from 'crypto-js';
 import { getCookie, setCookie, setCookieForOneYear } from './CookieComponent';
 import Swal from 'sweetalert2';
@@ -7,12 +11,14 @@ import { useEffect } from 'react';
 import { format } from 'date-fns';
 
 // Title Change While Page Changes
+// NOTE: this is a hook (calls useEffect) — call it at the top level of a page component only.
 export const ChangeTitle = (title: any) => {
   useEffect(() => {
     document.title = 'Xpertlab Career Booster | ' + title;
   }, []);
 };
 
+/** Prefixes a public asset path with Vite's BASE_URL so images work when hosted under a sub-path. */
 export const toAbsoluteUrl = (pathname: string): string => {
   const baseUrl = import.meta.env.BASE_URL;
 
@@ -23,6 +29,10 @@ export const toAbsoluteUrl = (pathname: string): string => {
   }
 };
 
+/**
+ * Encryption levels (sent as `elevel` header / received as `x-elevel`):
+ * 0 = nothing encrypted, 1 = values only, 2 = keys + values, 3 = keys only.
+ */
 export const eLevel: any = {
   0: {
     key: false,
@@ -42,6 +52,7 @@ export const eLevel: any = {
   }
 };
 
+/** Formats a number as USD currency (e.g. "$1,234.00"); returns undefined for non-numbers. */
 export const AmountDisplay = (amount: any) => {
   amount = +amount;
 
@@ -299,6 +310,7 @@ export const decryptData = (data: any, keyLevel: any) => {
 };
 
 // Encrypt an object by serializing it to a JSON string
+// (whole object -> one encrypted string; used for passing state between pages)
 export const encryptState = (data: any) => {
   const jsonString = JSON.stringify(data); // Convert object to JSON string
   return encrypt(jsonString); // Use your existing encrypt function
@@ -310,6 +322,7 @@ export const decryptState = (data: any) => {
   return JSON.parse(decryptedText); // Parse JSON string back to object
 };
 
+/** Encrypts an object into a URL-safe string, e.g. for query params like ?data=... between pages. */
 export const encryptUrlData = (data: Object) => {
   try {
     return encodeURIComponent(encryptState(data));
@@ -318,6 +331,7 @@ export const encryptUrlData = (data: Object) => {
     return;
   }
 };
+/** Reverse of encryptUrlData; returns {} if the value is missing or tampered. */
 export const decryptUrlData = (data: any) => {
   try {
     return data ? decryptState(decodeURIComponent(data)) : {};
@@ -327,18 +341,24 @@ export const decryptUrlData = (data: any) => {
   }
 };
 
+/**
+ * Reads an encrypted cookie: both the name and value are encrypted. Main keys: "token" (API auth), "traineeId" (login check).
+ * Always use this (not getCookie) for app data cookies.
+ */
 export const getEncodedCookie = (key: any) => {
   const encryptedKey = encodeURIComponent(encrypt(key));
   const cookie = getCookie(encryptedKey);
   return cookie && decrypt(cookie);
 };
 
+// Same lookup as getEncodedCookie but returns the raw (still encrypted) value.
 export const getEncryptedCookieValue = (key: any) => {
   const encryptedKey = encodeURIComponent(encrypt(key));
   const cookie = getCookie(encryptedKey);
   return cookie && cookie;
 };
 
+// Returns the value, or '' if it is empty/null/undefined (handy for form defaults).
 export const checkValue = (value: any) => {
   if (value != '' && value != null && value != undefined) {
     return value;
@@ -347,6 +367,7 @@ export const checkValue = (value: any) => {
   }
 };
 
+/** Saves an encrypted session cookie (objects are JSON-stringified first). Read back with getEncodedCookie. */
 export const setEncodedCookie = (key: any, value: any) => {
   let formattedValue;
 
@@ -365,6 +386,7 @@ export const setEncodedCookie = (key: any, value: any) => {
   setCookie(encrypt(key), encrypt(formattedValue), {});
 };
 
+/** Same as setEncodedCookie but the cookie persists for 1 year. */
 export const setEncodedCookieOneYear = (key: any, value: any) => {
   let formattedValue;
 
@@ -383,6 +405,8 @@ export const setEncodedCookieOneYear = (key: any, value: any) => {
   setCookieForOneYear(encrypt(key), encrypt(formattedValue));
 };
 
+// --- SweetAlert confirm dialogs: each returns a promise; check `result.isConfirmed` ---
+/** "Are you sure you want to logout?" confirm dialog. */
 export function LogOut() {
   return Swal.fire({
     title: "<h4 class='fw-bold text-primary'>Are you sure?</h4>",
@@ -434,6 +458,7 @@ export function NotificationSweetAlert() {
 
 export const inputClass = 'form-control bg-transparent';
 
+// --- Toast shortcuts (sonner, top-right) ---
 export function toasterrormsg(message: any) {
   toast.error(message, {
     position: 'top-right',
@@ -455,6 +480,7 @@ export function toastsuccessmsglesstime(message: any) {
   });
 }
 
+/** react-select style objects with light/dark theme support (variants 2 and 3 below). */
 export const getCustomSelectStyles = (themeMode: any = 'light') => ({
   control: (styles: any, { isFocused }: any) => ({
     ...styles,
@@ -551,6 +577,7 @@ export const getCustomSelectStyles3 = (themeMode: any = 'light') => ({
   })
 });
 
+// Borderless, arrow-less compact variant with orange text (inline status-style dropdown).
 export const getCustomSelectStyles2 = (themeMode: any) => ({
   control: (styles: any, { isFocused }: any) => ({
     ...styles,
@@ -608,6 +635,7 @@ export const getCustomSelectStyles2 = (themeMode: any) => ({
   })
 });
 
+/** Jodit rich-text editor config (toolbar, paste behaviour); uploads disabled. */
 export const getJoditConfig = () => ({
   buttons: [
     'source',
@@ -664,6 +692,7 @@ export const getJoditConfig = () => ({
   filebrowser: { ajax: false, upload: false } // Disable file uploads
 });
 
+// Jodit config with image/video buttons and file browser enabled ('/file-browser' is a placeholder URL).
 export const getJoditConfigWithImageUpload = () => ({
   buttons: [
     'source',
@@ -724,6 +753,8 @@ export const getJoditConfigWithImageUpload = () => ({
   }
 });
 
+// --- Date formatters (date-fns); comments show sample output ---
+// "05 March 2025"
 export const dateFirstFormat = (date: any) => {
   return format(new Date(date), 'dd MMMM yyyy');
 };
@@ -740,6 +771,7 @@ export const dateTimeFormat = (date: string | number | Date): string => {
   return format(new Date(date), 'dd/MM/yyyy h:mm a');
 };
 
+// "Mar 5 - Mar 9, 2025"
 export const formatDateRange = (startDate: any, endDate: any) => {
   const start = new Date(startDate);
   const end = new Date(endDate);
@@ -773,6 +805,7 @@ export function formatNumberShort(value: number): string {
 
 ///////////////////////////////////////
 
+// The dialogs below (user/seller/shop) come from an admin project; currently not used anywhere in this portal.
 export function DeleteUserSweetAlert(type: 'user' | 'seller') {
   const capitalizedType = type.charAt(0).toUpperCase() + type.slice(1);
 

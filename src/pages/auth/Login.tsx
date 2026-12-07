@@ -1,3 +1,7 @@
+/**
+ * Login page (route "/login"). Signs the trainee in, or sends them back into the
+ * Register wizard at their first unfinished step if registration is incomplete.
+ */
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -8,11 +12,13 @@ import { Eye, EyeOff, User, Lock } from "lucide-react";
 import { encryptUrlData, setEncodedCookie, toasterrormsg, toastsuccessmsg, toAbsoluteUrl } from "@/utils/reusable";
 import { apiHeader, postData } from "@/utils/ApiHelper";
 
+/** Values captured by the login form. */
 interface LoginFormData {
   username: string;
   password: string;
 }
 
+/** Two-panel login screen: branding on the left, tilting sign-in card on the right. */
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -32,6 +38,11 @@ const Login = () => {
     formState: { errors },
   } = useForm<LoginFormData>();
 
+  /**
+   * POSTs to "trainee/auth/login" (JSON, encryption level 0). On full registration
+   * saves token + traineeId as encoded cookies and opens /dashboard; otherwise
+   * redirects to /register?data=<encrypted {traineeId, completedStep, step}>.
+   */
   const onSubmit = async (data: LoginFormData) => {
     try {
       setLoading(true);

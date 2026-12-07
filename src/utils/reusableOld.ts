@@ -1,3 +1,7 @@
+/**
+ * Legacy – not imported anywhere; kept for reference. Older copy of src/utils/reusable.ts.
+ * Do not use in new code; import helpers from "@/utils/reusable" instead.
+ */
 import CryptoJS from 'crypto-js';
 import { getCookie, setCookie, setCookieForOneYear } from './CookieComponent';
 import Swal from 'sweetalert2';

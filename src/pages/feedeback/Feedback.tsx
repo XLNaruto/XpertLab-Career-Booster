@@ -1,3 +1,7 @@
+/**
+ * Trainee feedback form (route /feedback): one question at a time, each answer submitted and locked individually.
+ * APIs: feedback/questions, feedback/submit. Redirects to /dashboard if feedback was already submitted.
+ */
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { apiHeader, postData } from "@/utils/ApiHelper";
@@ -63,6 +67,7 @@ const toQuestion = (q: ApiQuestion): Question => {
   };
 };
 
+// Number-badge gradient per question type.
 const typeColors = {
   descriptive: "from-primary to-primary-light",
   single: "from-secondary to-secondary/70",
@@ -71,6 +76,7 @@ const typeColors = {
 // Minimum characters required for a descriptive (written) answer.
 const MIN_DESCRIPTIVE = 50;
 
+/** Feedback page component: loads questions, tracks answers, submits one question at a time. */
 const Feedback = () => {
   // Refresh the nav's feedback status (provided by MainLayout) after submit.
   const { refreshFeedbackStatus } = useOutletContext<{
@@ -90,6 +96,7 @@ const Feedback = () => {
   // Ids of unanswered questions to flash when the user tries to submit early.
   const [highlightIds, setHighlightIds] = useState<string[]>([]);
 
+  // Fetch questions (POST private/trainee/feedback/questions) and restore saved answers as locked.
   const feedbackQuestionsApiCall = async () => {
     setLoading(true);
     const response: any = await postData(
@@ -134,10 +141,12 @@ const Feedback = () => {
     setLoading(false);
   };
 
+  // Runs once on mount: load the feedback questions.
   useEffect(() => {
     feedbackQuestionsApiCall();
   }, []);
 
+  // True when a non-empty answer is present.
   const isAnswered = (v: string | undefined) => !!v && v.trim() !== "";
 
   // A descriptive answer must also meet the minimum length to be valid.
@@ -152,6 +161,7 @@ const Feedback = () => {
     ? Math.round((answeredCount / questions.length) * 100)
     : 0;
 
+  // Update local answer state for a written / single-choice question (not sent until submit).
   const handleDescriptiveChange = (id: string, value: string) => {
     setAnswers((prev) => ({ ...prev, [id]: value }));
   };
@@ -162,6 +172,7 @@ const Feedback = () => {
 
   // Submit a single question. We post the full array of all answered
   // questions (the existing API contract is unchanged) and lock this one.
+  // Note: the payload below actually sends only this question's answer (POST feedback/submit).
   const handleQuestionSubmit = async (q: Question) => {
     if (!isValidAnswer(q, answers[q.id]) || lockedIds.has(q.id)) {
       // Flash the question border if it has no answer yet.

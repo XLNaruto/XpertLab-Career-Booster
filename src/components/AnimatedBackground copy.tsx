@@ -1,3 +1,7 @@
+/**
+ * Legacy – not imported anywhere; kept for reference. Older canvas version of AnimatedBackground
+ * (grid lines + glowing "beam" tracers + floating orbs). The live one is AnimatedBackground.tsx.
+ */
 import { useEffect, useRef } from "react";
 
 interface Orb {

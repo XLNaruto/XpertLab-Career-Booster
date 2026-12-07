@@ -1,7 +1,13 @@
+/**
+ * Central API layer (axios). Every page calls the backend through these helpers; they encrypt the
+ * request body, decrypt the response and log the user out on 401/403. Base URL/token/key come from VITE_APP_* env vars.
+ */
 import axios from 'axios';
 import { clearCookies, getCookie } from './CookieComponent';
 import { decrypt, decryptData, eLevel, encryptData, getEncodedCookie } from './reusable';
 
+// Env config (.env): VITE_APP_API_URL = backend base URL, VITE_APP_API_TOKEN = public app token,
+// VITE_APP_ENCRYPT_KEY = XOR key used by encrypt/decrypt in reusable.ts (must match the backend).
 export const URL = {
   apibaseurl: import.meta.env.VITE_APP_API_URL
 };
@@ -12,6 +18,7 @@ export const public_token = {
 
 export const Securitykey = import.meta.env.VITE_APP_ENCRYPT_KEY || '';
 
+// Session expired/invalid: wipe cookies + sessionStorage and reload, so RouteGuards send the user to /login.
 const handleAuthFailure = () => {
   clearCookies();
   sessionStorage.clear();
@@ -19,6 +26,10 @@ const handleAuthFailure = () => {
 };
 
 // API HEADER
+/**
+ * Builds axios config for logged-in calls: public token + user's `token` cookie (x-token).
+ * `encryptionLevel` (0-3, see eLevel in reusable.ts) is sent as the `elevel` header and also decides how the body is encrypted.
+ */
 export const apiHeader = (isFormData: any, encryptionLevel: any = 0) => {
     const token = getEncodedCookie('token') || '';
 
@@ -46,6 +57,8 @@ export const apiHeader = (isFormData: any, encryptionLevel: any = 0) => {
 };
 
 // API CALL for public POST (no auth)
+// Used before login (e.g. login/register). Builds its own headers; no x-token and no 401 handling.
+// NOTE: all helpers return the axios response (data already decrypted), or undefined on network error.
 export const postDataNoAccess = async (api: any, data: any, encryptionLevel: any = 0) => {
   try {
     const headers = {
@@ -79,6 +92,7 @@ export const postDataNoAccess = async (api: any, data: any, encryptionLevel: any
 };
 
 // API CALL for POST method
+// Usage: postData('/path', body, apiHeader(false, level)). Response decrypted using the server's `x-elevel` header.
 export const postData = async (api: string, data: any, headers: any) => {
   try {
     const url = `${URL.apibaseurl}${api}`;
@@ -107,6 +121,7 @@ export const postData = async (api: string, data: any, headers: any) => {
 };
 
 // API CALL for GET method
+// `params` go in the query string unencrypted; only the response is decrypted.
 export const getData = async (api: string, params: any, headers: any) => {
   try {
     const url = `${URL.apibaseurl}${api}`;

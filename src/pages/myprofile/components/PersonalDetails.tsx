@@ -1,3 +1,7 @@
+/**
+ * "Personal Details" tab of the My Profile page (MyProfile.tsx): photo, name, gender, DOB, contact, username/password.
+ * Editable. Saved via `private/trainee/personaldetail/update`. Similar form exists in src/pages/auth/register/.
+ */
 import {
   forwardRef,
   useEffect,
@@ -36,6 +40,7 @@ import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 import { personalDetailsSchema } from "./schemas";
 
+/** Methods MyProfile calls through the ref (save on "Save & Next"). */
 export type PersonalDetailsHandle = {
   save: () => Promise<boolean>;
 };
@@ -59,6 +64,10 @@ const prefixList = [
 
 const phoneInputContainerClass = "phone-input--custom";
 
+/**
+ * Personal details form. Reads/writes the shared form from MyProfile via useFormContext.
+ * `existingPictureUrl` = saved photo shown until a new file is picked; `onSaved` refetches the profile.
+ */
 const PersonalDetails = forwardRef<PersonalDetailsHandle, PersonalDetailsProps>(
   ({ existingPictureUrl, onSaved }, ref) => {
     const [showPassword, setShowPassword] = useState(false);
@@ -75,6 +84,7 @@ const PersonalDetails = forwardRef<PersonalDetailsHandle, PersonalDetailsProps>(
     const submittedRef = useRef(false);
     const profilePhoto = methods.watch("profilePhoto") as File | null;
     const [photoObjectUrl, setPhotoObjectUrl] = useState<string | null>(null);
+    // Runs when a new photo file is picked: builds a preview URL and frees it on change/unmount.
     useEffect(() => {
       if (!profilePhoto) {
         setPhotoObjectUrl(null);
@@ -85,6 +95,8 @@ const PersonalDetails = forwardRef<PersonalDetailsHandle, PersonalDetailsProps>(
       return () => URL.revokeObjectURL(url);
     }, [profilePhoto]);
 
+    // Live validation: after the first save attempt, re-validates each field as it changes
+    // (there is no zod resolver on the form, so errors are set manually here).
     useEffect(() => {
       const sub = methods.watch((_v, { name }) => {
         if (!name || !submittedRef.current) return;
@@ -154,6 +166,8 @@ const PersonalDetails = forwardRef<PersonalDetailsHandle, PersonalDetailsProps>(
       return () => sub.unsubscribe();
     }, [methods]);
 
+    // Exposes save(): validate, then POST multipart FormData (photo included). Returns true on success.
+    // Password is only sent if typed; blank keeps the current one.
     useImperativeHandle(
       ref,
       () => ({
@@ -278,6 +292,7 @@ const PersonalDetails = forwardRef<PersonalDetailsHandle, PersonalDetailsProps>(
           />
         </div>
 
+        {/* Name row (prefix dropdown + first / middle / last) */}
         <div className="grid grid-cols-3 gap-3">
           <div>
             <label className={labelClass}>
@@ -449,6 +464,7 @@ const PersonalDetails = forwardRef<PersonalDetailsHandle, PersonalDetailsProps>(
           </div>
         </div>
 
+        {/* Mobile numbers (India only) */}
         <div className="grid grid-cols-3 gap-3">
           <div>
             <label className={labelClass}>

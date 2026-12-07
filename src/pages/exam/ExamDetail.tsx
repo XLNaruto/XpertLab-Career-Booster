@@ -1,3 +1,8 @@
+/**
+ * Exam-taking screen (route /exam/details?data=<encrypted {examallocationId, name}>): intro tour,
+ * countdown timer, one-question-at-a-time answering, and anti-cheat strikes (3 strikes = terminated).
+ * APIs: exam/detail, exam/submitAnswer (per question), exam/updateStatus (STARTED/TIMEOUT), exam/terminate (per strike).
+ */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -32,6 +37,7 @@ const formatTime = (ms: number): string => {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 };
 
+// Anti-cheat limits: strikes before termination, and seconds allowed away before a strike.
 const MAX_STRIKES = 3;
 const COOLDOWN_SECONDS = 10;
 
@@ -53,6 +59,7 @@ type ApiQuestion = {
   attempted?: boolean;
 };
 
+// Convert an API question into the UI shape (options as plain strings, prior answer pre-selected).
 const normalizeQuestion = (q: ApiQuestion): Question => ({
   id: String(q.trainingexamquestionId),
   title: q.title,
@@ -60,9 +67,11 @@ const normalizeQuestion = (q: ApiQuestion): Question => ({
   selected: q.submittedAnswer || "",
 });
 
+/** Exam screen component. Note: there is no separate "submit exam" call — saving the last answer finishes it. */
 const ExamDetail = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  // Exam id + name come from the encrypted `data` query param set by the Exam list page.
   const { examallocationId = "", name = "" } = decryptUrlData(searchParams.get("data"));
 
   const [examName, setExamName] = useState(name);
@@ -84,6 +93,7 @@ const ExamDetail = () => {
   // the button's viewport rect.
   const strikeBtnRef = useRef<HTMLButtonElement | null>(null);
   const [strikePos, setStrikePos] = useState<{ top: number; right: number } | null>(null);
+  // Open/close the strike-info popover, measuring the button position when opening.
   const toggleStrikeInfo = () =>
     setShowStrikeInfo((v) => {
       const next = !v;
@@ -123,6 +133,7 @@ const ExamDetail = () => {
   const durationRef = useRef(0);
 
   // ── Load detail ────────────────────────────────────────────────────────
+  // POST exam/detail: loads questions, existing strikes/status and sets up the timer deadline.
   const examDetailApiCall = async () => {
     setLoading(true);
     const response: any = await postData(
@@ -183,6 +194,7 @@ const ExamDetail = () => {
     setLoading(false);
   };
 
+  // Runs when the exam id changes: load the exam; cleanup counts leaving mid-exam as a strike.
   useEffect(() => {
     if (examallocationId) examDetailApiCall();
     return () => {
@@ -200,6 +212,7 @@ const ExamDetail = () => {
   }, [examallocationId]);
 
   // ── Terminate (anti-cheat) API ─────────────────────────────────────────
+  // Called once per strike; the server itself terminates the exam after MAX_STRIKES.
   const terminateApiCall = async () => {
     await postData(
       "private/trainee/exam/terminate",
@@ -208,6 +221,7 @@ const ExamDetail = () => {
     );
   };
 
+  // Stop the strike countdown interval, if running.
   const clearTick = () => {
     if (tickRef.current) {
       clearInterval(tickRef.current);
@@ -288,6 +302,7 @@ const ExamDetail = () => {
   }, []);
 
   // Time's up: flag the exam TIMEOUT on the server and show the timeout screen.
+  // Only already-saved answers count — an unsaved selection is not auto-submitted.
   const handleTimeout = () => {
     if (timedOutRef.current || !activeRef.current) return;
     timedOutRef.current = true;
@@ -469,12 +484,14 @@ const ExamDetail = () => {
   }, [terminated, timedOut, navigate]);
 
   // ── Answer handling ────────────────────────────────────────────────────
+  // Store the chosen option locally for the current question (not saved until Save & Next).
   const setSelected = (key: string) => {
     setQuestions((prev) =>
       prev.map((q, i) => (i === current ? { ...q, selected: key } : q)),
     );
   };
 
+  // POST exam/submitAnswer for one question; returns true on success.
   const submitAnswer = async (q: Question) => {
     if (!q.selected) return true; // nothing to save, allow navigation
     setSaving(true);
@@ -495,6 +512,7 @@ const ExamDetail = () => {
     return ok;
   };
 
+  // "Save & Next" / "Save & Finish": save the answer, then advance or show the finished card.
   const handleSaveNext = async () => {
     const q = questions[current];
     if (!q.selected) {
@@ -513,6 +531,7 @@ const ExamDetail = () => {
     }
   };
 
+  // Go to the previous question (no save).
   const handleBack = () => {
     if (current > 0) setCurrent((c) => c - 1);
   };
@@ -591,6 +610,7 @@ const ExamDetail = () => {
     );
   }
 
+  // All questions saved → finished card; "See Result" opens /exam/result with the same encrypted data.
   if (finished) {
     return (
       <div className="flex-1 px-10 pb-10 mt-5">

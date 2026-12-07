@@ -1,3 +1,7 @@
+/**
+ * "Course Details" tab of the My Profile page (MyProfile.tsx). READ-ONLY: trainees must ask the Trainee Head to change it.
+ * Loads `private/trainee/coursedetail/list` plus master lists to turn ids into labels. (Editable version lives in src/pages/auth/register/.)
+ */
 import { useFormContext } from "react-hook-form";
 import { Info } from "lucide-react";
 import { labelClass } from "./styles";
@@ -7,6 +11,7 @@ import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg } from "@/utils/reusable";
 import moment from "moment";
 
+/** Methods MyProfile calls through the ref; save() is a no-op here. */
 export type CourseDetailsHandle = {
   save: () => Promise<boolean>;
 };
@@ -30,6 +35,7 @@ const deviceAvailabilityOptions = [
 const valueClass =
   "w-full py-2.5 px-3.5 bg-white/[0.45] border border-foreground/[0.09] rounded-[11px] text-sm text-foreground min-h-[40px] flex items-center";
 
+/** Label + plain-text value box (shows "—" when empty). */
 const ReadOnlyField = ({
   label,
   value,
@@ -43,6 +49,7 @@ const ReadOnlyField = ({
   </div>
 );
 
+/** Read-only course summary. Stores ids in the shared form, then maps them to labels from master lists. */
 const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
   (_props, ref) => {
     const methods = useFormContext<ProfileFormData>();
@@ -52,11 +59,16 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
     const [batchDayList, setBatchDayList] = useState<Option[]>([]);
     const [batchTimeList, setBatchTimeList] = useState<Option[]>([]);
     const [computerList, setComputerList] = useState<Option[]>([]);
+    // Course name from the trainee's own coursedetail/list row. master/course/list
+    // only returns active courses, so a duration the admin removed or switched
+    // off won't be found there.
+    const [savedCourseName, setSavedCourseName] = useState("");
     const fetchedForRef = useRef<string>("");
 
     const traineeId = methods.watch("traineeId");
     const values = methods.watch();
 
+    // Master list fetchers below: each loads one dropdown's options (id -> label) used for display.
     const courseListApiCall = async () => {
       const response: any = await postData(
         "master/course/list",
@@ -79,6 +91,7 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
       }
     };
 
+    // Batches -> "Monday - Friday" style labels.
     const batchDayListApiCall = async () => {
       const response: any = await postData(
         "master/batch/list",
@@ -110,6 +123,7 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
       }
     };
 
+    // Timings -> "09:00 AM - 11:00 AM" style labels.
     const batchTimeListApiCall = async () => {
       const response: any = await postData(
         "master/timing/list",
@@ -177,6 +191,7 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
       }
     };
 
+    // On mount: load all master lists once.
     useEffect(() => {
       courseListApiCall();
       traineeAreaListApiCall();
@@ -185,6 +200,7 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
       computerListApiCall();
     }, []);
 
+    // Load the trainee's course row and write its ids into the shared form.
     const traineeCourseDetailApiCall = async (id: string) => {
       const param = { traineeId: id };
       const response: any = await postData(
@@ -197,6 +213,7 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
         String(response.data?.status) === "200"
       ) {
         const data = response.data?.data?.[0] || {};
+        setSavedCourseName(data.courseName || "");
         methods.reset({
           ...methods.getValues(),
           traineecourseId: data.traineecourseId
@@ -219,6 +236,7 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
       }
     };
 
+    // When traineeId is available: fetch course details once per trainee.
     useEffect(() => {
       if (traineeId && fetchedForRef.current !== traineeId) {
         fetchedForRef.current = traineeId;
@@ -229,8 +247,10 @@ const CourseDetails = forwardRef<CourseDetailsHandle, CourseDetailsProps>(
     // Read-only view: nothing to persist, navigation proceeds without saving.
     useImperativeHandle(ref, () => ({ save: async () => true }), []);
 
+    // Display labels for each read-only field.
     const courseLabel =
-      courseList.find((o) => o.value === values.course)?.label || "";
+      courseList.find((o) => o.value === values.course)?.label ||
+      savedCourseName;
     const enrollmentLabel =
       enrollmentTypeOptions.find((o) => o.value === values.enrollmentType)
         ?.label || "";

@@ -1,3 +1,7 @@
+/**
+ * Step 5 of the multi-step registration wizard in Register.tsx: course, enrollment type,
+ * batch day/time, area, joining date and device (own laptop vs. institute computer).
+ */
 import {
   forwardRef,
   useEffect,
@@ -18,22 +22,27 @@ import type { StepHandle } from "./PersonalDetails";
 import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 
+// react-select option shape.
 type Option = { value: string; label: string };
 
+/** onSaved: called after a successful save so Register.tsx can advance. */
 type CourseDetailsProps = {
   onSaved?: () => void;
 };
 
+// CERTIFICATE_ONLY hides and clears the area/batch/device fields.
 const enrollmentTypeOptions: Option[] = [
   { value: "TRAINING", label: "Training" },
   { value: "CERTIFICATE_ONLY", label: "Certificate" },
 ];
 
+// Stored in hasLaptop: 0 = uses an institute computer (computerId required), 1 = own laptop.
 const deviceAvailabilityOptions = [
   { value: 0, label: "Computer" },
   { value: 1, label: "Laptop" },
 ];
 
+/** Step 5 form; uses the shared wizard form via useFormContext and exposes save() via ref. */
 const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
   ({ onSaved }, ref) => {
     const methods = useFormContext<RegisterFormData>();
@@ -47,6 +56,10 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
     const [batchDayList, setBatchDayList] = useState<Option[]>([]);
     const [batchTimeList, setBatchTimeList] = useState<Option[]>([]);
     const [computerList, setComputerList] = useState<Option[]>([]);
+    // The trainee's own course, from their saved course detail. master/course/list
+    // only returns active courses, so a duration the admin removed or switched off
+    // is missing there; it's added to the dropdown as an extra option instead.
+    const [savedCourse, setSavedCourse] = useState<Option | null>(null);
     const submittedRef = useRef(false);
     const fetchedForRef = useRef<string>("");
 
@@ -57,6 +70,7 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
     // true when Certificate is selected — hides the 4 fields
     const isCertificateOnly = enrollmentType === "CERTIFICATE_ONLY";
 
+    // Dropdown loaders (all master/* list endpoints, elevel 2): course, batch day, timing, area, computer.
     const courseListApiCall = async () => {
       const response: any = await postData(
         "master/course/list",
@@ -79,6 +93,7 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
       }
     };
 
+    // Batch label is built as "Monday - Friday" from startDay/endDay.
     const batchDayListApiCall = async () => {
       const response: any = await postData(
         "master/batch/list",
@@ -108,6 +123,7 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
       }
     };
 
+    // Timing label is formatted as "09:00 AM - 11:00 AM".
     const batchTimeListApiCall = async () => {
       const response: any = await postData(
         "master/timing/list",
@@ -172,6 +188,7 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
       }
     };
 
+    // On mount: load all dropdown options.
     useEffect(() => {
       courseListApiCall();
       traineeAreaListApiCall();
@@ -192,6 +209,7 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
       }
     }, [isCertificateOnly]);
 
+    /** Prefills the form from the trainee's latest course record ("trainee/coursedetail/getLatest"). */
     const traineeCourseDetailApiCall = async (id: string) => {
       const param = { traineeId: id };
       const response: any = await postData(
@@ -204,6 +222,11 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
         String(response.data?.status) === "200"
       ) {
         const data = response.data.data || {};
+        setSavedCourse(
+          data.coursedurationId && data.courseName
+            ? { value: String(data.coursedurationId), label: data.courseName }
+            : null,
+        );
         methods.reset({
           ...methods.getValues(),
           traineecourseId: data.traineecourseId ? String(data.traineecourseId) : "",
@@ -224,6 +247,7 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
       }
     };
 
+    // When traineeId is known, prefill saved course details once per id.
     useEffect(() => {
       if (traineeId && fetchedForRef.current !== traineeId) {
         fetchedForRef.current = traineeId;
@@ -231,6 +255,13 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
       }
     }, [traineeId]);
 
+    // Active courses plus the trainee's saved course if it is no longer active.
+    const courseOptions =
+      savedCourse && !courseList.some((o) => o.value === savedCourse.value)
+        ? [...courseList, savedCourse]
+        : courseList;
+
+    // Live re-validation of this step's fields after the first Save attempt.
     useEffect(() => {
       const sub = methods.watch((_v, { name }) => {
         if (!name || !submittedRef.current) return;
@@ -263,6 +294,10 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
       return () => sub.unsubscribe();
     }, [methods]);
 
+    /**
+     * save(): validates with courseDetailsSchema, then POSTs JSON to "trainee/coursedetail/save" (elevel 2).
+     * traineecourseId 0 = create; the returned id is stored so later saves update the same record.
+     */
     useImperativeHandle(
       ref,
       () => ({
@@ -314,7 +349,13 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
             onSaved?.();
             return true;
           }
-          toasterrormsg(response?.data?.message || "Something went wrong");
+          const message = response?.data?.message || "Something went wrong";
+          // e.g. "This course is not available" — the chosen duration can't be
+          // bought any more. Show it on the Course field as well as the toast.
+          if (/course is not available/i.test(message)) {
+            methods.setError("course", { type: "server", message });
+          }
+          toasterrormsg(message);
           return false;
         },
       }),
@@ -334,10 +375,12 @@ const CourseDetails = forwardRef<StepHandle, CourseDetailsProps>(
               render={({ field }) => (
                 <Select
                   {...field}
-                  options={courseList}
+                  options={courseOptions}
                   placeholder="Select Course"
                   styles={selectStyles}
-                  value={courseList.find((o) => o.value === field.value) || null}
+                  value={
+                    courseOptions.find((o) => o.value === field.value) || null
+                  }
                   onChange={(opt: any) => field.onChange(opt?.value || "")}
                 />
               )}

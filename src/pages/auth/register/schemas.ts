@@ -1,16 +1,24 @@
+/**
+ * Zod validation schemas for each registration step. Each step validates only its own
+ * fields (via schema.safeParse on form values) before calling its save API.
+ * Also reused by the My Profile edit forms (src/pages/myprofile/components).
+ */
 import { z } from "zod";
 
+// Shared patterns: names = letters/apostrophe only, usernames = alphanumeric only.
 const NAME_REGEX = /^[A-Za-z']+$/;
 const USERNAME_REGEX = /^[A-Za-z0-9]+$/;
 const EMAIL_REGEX =
   /^(([^<>()[\]\\.,;:\s@"]+(\.[^<>()[\]\\.,;:\s@"]+)*)|.(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
 
+/** True if the value has 10-15 digits (non-digit characters are ignored). */
 const isValidPhone = (v?: string | null) => {
   if (!v) return false;
   const digits = v.replace(/\D/g, "");
   return digits.length >= 10 && digits.length <= 15;
 };
 
+/** Step 1: personal info. Password is required only for new trainees (no traineeId yet). */
 export const personalDetailsSchema = z
   .object({
     profilePicture: z
@@ -125,6 +133,7 @@ export const personalDetailsSchema = z
 
 export type PersonalDetailsValues = z.infer<typeof personalDetailsSchema>;
 
+/** Step 3: at least one guardian with type, relation, name and a valid mobile. */
 export const guardianDetailsSchema = z.object({
   guardians: z
     .array(
@@ -160,6 +169,7 @@ export const guardianDetailsSchema = z.object({
 
 export type GuardianDetailsValues = z.infer<typeof guardianDetailsSchema>;
 
+/** Step 4: education rows; completed rows need year + percentage + document, ongoing ones need academic year. */
 export const educationDetailsSchema = z
   .object({
     educations: z
@@ -224,6 +234,7 @@ export const educationDetailsSchema = z
 
 export type EducationDetailsValues = z.infer<typeof educationDetailsSchema>;
 
+/** Step 2: current and permanent state/city/address, all required. */
 export const locationDetailsSchema = z.object({
   stateId: z.string().trim().min(1, "Please Select State"),
   cityId: z.string().trim().min(1, "Please Select City"),
@@ -235,6 +246,7 @@ export const locationDetailsSchema = z.object({
 
 export type LocationDetailsValues = z.infer<typeof locationDetailsSchema>;
 
+/** Step 5: course + joining date; area/batch/laptop fields are required only for "TRAINING" enrollment. */
 export const courseDetailsSchema = z
   .object({
     enrollmentType: z.string().trim().min(1, "Please Select Enrollment Type"),
@@ -272,6 +284,7 @@ export const courseDetailsSchema = z
   });
 export type CourseDetailsValues = z.infer<typeof courseDetailsSchema>;
 
+/** Step 6: 12-digit Aadhar number plus every compulsory document uploaded. */
 export const documentsSchema = z
   .object({
     aadharNumber: z
@@ -309,6 +322,7 @@ export const documentsSchema = z
 
 export type DocumentsValues = z.infer<typeof documentsSchema>;
 
+/** List of step 1 form field names (exported via index.ts; currently not used elsewhere). */
 export const personalDetailsFieldNames = [
   "prefix",
   "firstName",

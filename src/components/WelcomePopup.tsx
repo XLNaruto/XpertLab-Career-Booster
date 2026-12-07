@@ -1,3 +1,7 @@
+/**
+ * 3-step onboarding popup shown on the dashboard the first time a trainee logs in on a device.
+ * Used by pages/dashboard/Dashboard.tsx. Note: "seen" flag is in localStorage (not IndexedDB like DailyGreetingPopup).
+ */
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Rocket, Sparkles, Target, Zap, ArrowRight } from "lucide-react";
@@ -25,17 +29,20 @@ const WelcomePopup = ({ onDone }: { onDone?: () => void }) => {
     onDone?.();
   }, [storageKey]);
 
+  // Close (or "Skip intro"): remember as seen and notify the parent.
   const handleClose = () => {
     localStorage.setItem(storageKey, "true");
     setOpen(false);
     onDone?.();
   };
 
+  // Go to the next step; on the last step it closes the popup.
   const handleNext = () => {
     if (step < 2) setStep(step + 1);
     else handleClose();
   };
 
+  // Content for each onboarding step (edit text/colours here).
   const steps = [
     {
       icon: <Rocket className="w-10 h-10" />,

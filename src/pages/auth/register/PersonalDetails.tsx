@@ -1,3 +1,7 @@
+/**
+ * Step 1 of the multi-step registration wizard in Register.tsx: personal info, profile
+ * picture and login credentials. Its save creates the trainee and returns the traineeId.
+ */
 import {
   forwardRef,
   useEffect,
@@ -37,6 +41,7 @@ import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 import moment from "moment";
 
+/** Ref API every step exposes to Register.tsx: save() validates + calls the API, resolves true on success. */
 export type StepHandle = {
   save: () => Promise<boolean>;
 };
@@ -49,10 +54,12 @@ const genderOptions = [
 
 const phoneInputContainerClass = "phone-input--custom";
 
+/** onSaved: called after a successful save so Register.tsx can advance to the next step. */
 type PersonalDetailsProps = {
   onSaved?: () => void;
 };
 
+/** Step 1 form. Reads/writes the shared wizard form via useFormContext (no local form). */
 const PersonalDetails = forwardRef<StepHandle, PersonalDetailsProps>(
   ({ onSaved }, ref) => {
     const [showPassword, setShowPassword] = useState(false);
@@ -74,6 +81,7 @@ const PersonalDetails = forwardRef<StepHandle, PersonalDetailsProps>(
       formState: { errors },
     } = methods;
 
+    // On mount: close the custom prefix dropdown when clicking outside it.
     useEffect(() => {
       const onClick = (e: MouseEvent) => {
         if (
@@ -87,6 +95,7 @@ const PersonalDetails = forwardRef<StepHandle, PersonalDetailsProps>(
       return () => document.removeEventListener("mousedown", onClick);
     }, []);
 
+    // Live re-validation: after the first Save attempt, re-check each field as it changes.
     useEffect(() => {
       const sub = methods.watch((_v, { name }) => {
         if (!name || !submittedRef.current) return;
@@ -119,6 +128,7 @@ const PersonalDetails = forwardRef<StepHandle, PersonalDetailsProps>(
     const traineeId = methods.watch("traineeId");
     const fetchedForRef = useRef<string>("");
 
+    /** Loads saved personal details ("trainee/personaldetail/get", elevel 2) into the form. Password is never prefilled. */
     const traineePersonalDetailApiCall = async (id: string) => {
       const param = { traineeId: id };
       const response: any = await postData(
@@ -155,6 +165,7 @@ const PersonalDetails = forwardRef<StepHandle, PersonalDetailsProps>(
       }
     };
 
+    // When traineeId becomes known (resume / back navigation), fetch details once per id.
     useEffect(() => {
       if (traineeId && fetchedForRef.current !== traineeId) {
         fetchedForRef.current = traineeId;
@@ -162,6 +173,10 @@ const PersonalDetails = forwardRef<StepHandle, PersonalDetailsProps>(
       }
     }, [traineeId]);
 
+    /**
+     * save(): validates with personalDetailsSchema, then POSTs multipart FormData to
+     * "trainee/personaldetail/save" (elevel 2). Stores the returned traineeId in the form.
+     */
     useImperativeHandle(
       ref,
       () => ({
@@ -248,6 +263,7 @@ const PersonalDetails = forwardRef<StepHandle, PersonalDetailsProps>(
 
     return (
       <div className="space-y-4">
+        {/* Profile picture (stored as File until saved; string URL when loaded from API) */}
         <Controller
           name="profilePicture"
           control={control}

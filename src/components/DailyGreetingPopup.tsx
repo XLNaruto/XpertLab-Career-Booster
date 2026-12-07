@@ -1,3 +1,7 @@
+/**
+ * Once-a-day "Good Morning/Afternoon/Evening" popup with an animated sky and a random quote.
+ * Used by pages/dashboard/Dashboard.tsx. "Already shown today" is stored in IndexedDB (utils/idbStore).
+ */
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -50,6 +54,7 @@ const SCENES: Record<Phase, {
   },
 };
 
+// Picks the scene from the local hour: <12 morning, <17 afternoon, otherwise evening.
 const getPhase = (): Phase => {
   const h = new Date().getHours();
   return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
@@ -95,8 +100,10 @@ const DailyGreetingPopup = ({ name, active = true }: { name?: string; active?: b
 
   const traineeId = getEncodedCookie("traineeId");
   const today = now.toISOString().slice(0, 10);
+  // One key per trainee per (UTC) day, so the popup shows once a day per account.
   const storageKey = `daily_greeting_${traineeId || "guest"}_${today}`;
 
+  // When `active` becomes true: check IndexedDB and open after 600ms if not yet seen today.
   useEffect(() => {
     if (!active) return;
     let cancelled = false;
@@ -110,6 +117,7 @@ const DailyGreetingPopup = ({ name, active = true }: { name?: string; active?: b
     };
   }, [storageKey, active]);
 
+  // Mark today's greeting as seen, then close.
   const handleClose = () => {
     idbSet(storageKey, true);
     setOpen(false);

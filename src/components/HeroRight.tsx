@@ -1,3 +1,8 @@
+/**
+ * Right half of the Welcome page hero: "Course Technologies" card with floating info badges.
+ * Used by pages/welcome/Welcome.tsx. Purely static.
+ */
+// Technologies listed on the card (edit here).
 const techs = [
   { icon: "🌐", name: "HTML / CSS", iconBg: "rgba(240,102,40,0.12)" },
   { icon: "⚡", name: "JavaScript", iconBg: "rgba(234,179,8,0.12)" },
@@ -6,6 +11,7 @@ const techs = [
   { icon: "📱", name: "Mobile Application", iconBg: "rgba(249,115,22,0.12)" },
 ];
 
+/** Static card; no props. */
 const HeroRight = () => (
   <div className="animate-slide-left flex-shrink-0 relative">
     {/* Float badge 1 */}

@@ -1,3 +1,7 @@
+/**
+ * "Location Details" tab of the My Profile page (MyProfile.tsx): current + permanent address.
+ * Editable. Saved via `private/trainee/personaldetail/saveLocation`.
+ */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { useFormContext, Controller } from "react-hook-form";
 import Select from "react-select";
@@ -6,6 +10,7 @@ import type { ProfileFormData } from "./types";
 import { apiHeader, postData } from "@/utils/ApiHelper";
 import { toasterrormsg, toastsuccessmsg } from "@/utils/reusable";
 
+/** Methods MyProfile calls through the ref (save on "Save & Next"). */
 export type LocationDetailsHandle = {
   save: () => Promise<boolean>;
 };
@@ -16,6 +21,7 @@ type LocationDetailsProps = {
 
 type Option = { value: string; label: string };
 
+// Form fields validated by this tab before saving.
 const locationFields: Array<keyof ProfileFormData> = [
   "stateId",
   "cityId",
@@ -25,6 +31,10 @@ const locationFields: Array<keyof ProfileFormData> = [
   "permanentAddress",
 ];
 
+/**
+ * Address form using the shared MyProfile form (useFormContext). State/city dropdowns load from master APIs;
+ * `onSaved` refetches the profile after a successful save.
+ */
 const LocationDetails = forwardRef<LocationDetailsHandle, LocationDetailsProps>(
   ({ onSaved }, ref) => {
     const methods = useFormContext<ProfileFormData>();
@@ -44,6 +54,7 @@ const LocationDetails = forwardRef<LocationDetailsHandle, LocationDetailsProps>(
     const addressValue = methods.watch("address");
     const permanentStateValue = methods.watch("permanentStateId");
 
+    // Fetch all states (`master/state/list`) for both State dropdowns.
     const stateListApiCall = async () => {
       const response: any = await postData("master/state/list", {}, apiHeader(false, 2));
       if (String(response?.status) === "200" && String(response.data?.status) === "200") {
@@ -83,10 +94,12 @@ const LocationDetails = forwardRef<LocationDetailsHandle, LocationDetailsProps>(
       }
     };
 
+    // On mount: load the state list once.
     useEffect(() => {
       stateListApiCall();
     }, []);
 
+    // When current state changes: reload its cities (ref avoids refetching the same state).
     useEffect(() => {
       if (stateValue && stateValue !== lastStateRef.current) {
         lastStateRef.current = stateValue;
@@ -96,6 +109,7 @@ const LocationDetails = forwardRef<LocationDetailsHandle, LocationDetailsProps>(
       }
     }, [stateValue]);
 
+    // When permanent state changes: reload the permanent city list.
     useEffect(() => {
       if (permanentStateValue && permanentStateValue !== lastPermanentStateRef.current) {
         lastPermanentStateRef.current = permanentStateValue;
@@ -131,6 +145,7 @@ const LocationDetails = forwardRef<LocationDetailsHandle, LocationDetailsProps>(
       methods.clearErrors(["permanentStateId", "permanentCityId", "permanentAddress"]);
     }, [sameAsCurrent, stateValue, cityValue, addressValue, methods]);
 
+    // "Same as current address" checkbox: copies current address into permanent fields when ticked.
     const handleSameAsCurrent = (checked: boolean) => {
       setSameAsCurrent(checked);
       if (checked) {
@@ -141,6 +156,7 @@ const LocationDetails = forwardRef<LocationDetailsHandle, LocationDetailsProps>(
       }
     };
 
+    // Exposes save(): validates the address fields (Controller `rules`), then POSTs JSON. Returns true on success.
     useImperativeHandle(ref, () => ({
       save: async () => {
         const valid = await methods.trigger(locationFields);

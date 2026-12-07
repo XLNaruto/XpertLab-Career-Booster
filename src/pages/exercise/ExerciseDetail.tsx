@@ -1,3 +1,7 @@
+/**
+ * Exercise detail page (route /exercises/details?data=<encrypted {trainingexerciseId, technologyId, name}>):
+ * shows instructions + image, and lets the trainee request tutor approval (NOT_SENT → PENDING → APPROVED).
+ */
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { apiHeader, postData } from "@/utils/ApiHelper";
@@ -44,6 +48,7 @@ type ExerciseDetailData = {
   } | null;
 };
 
+/** Exercise detail component. Ids come from the encrypted `data` query param set by ExerciseList. */
 const ExerciseDetail = () => {
   const [searchParams] = useSearchParams();
   const { trainingexerciseId = "", technologyId = "", name = "" } = decryptUrlData(searchParams.get("data"));
@@ -56,6 +61,7 @@ const ExerciseDetail = () => {
   const [data, setData] = useState<ExerciseDetailData | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Fetch the exercise (POST private/trainee/exercise/detail) and its current request status.
   const exerciseDetailApiCall = async () => {
     setLoading(true);
     const response: any = await postData(
@@ -76,6 +82,7 @@ const ExerciseDetail = () => {
     setLoading(false);
   };
 
+  // Ask the tutor for approval (POST private/trainee/exercise/request); on success status becomes PENDING.
   const sendRequestApiCall = async () => {
     setRequesting(true);
     const response: any = await postData(
@@ -95,6 +102,7 @@ const ExerciseDetail = () => {
     setRequesting(false);
   };
 
+  // Runs when the exercise id changes: load the exercise.
   useEffect(() => {
     if (trainingexerciseId) exerciseDetailApiCall();
   }, [trainingexerciseId]);
@@ -123,6 +131,7 @@ const ExerciseDetail = () => {
     ? { title: "Awaiting approval", desc: "Your request has been sent. Your tutor will review it shortly." }
     : { title: "Ready to start?", desc: "Send a request to your tutor for approval. Once approved, you can begin working on this exercise." };
 
+  // Open the full-screen image viewer at the given image.
   const openLightbox = (idx: number) => {
     setActiveImage(idx);
     setLightboxOpen(true);
@@ -130,6 +139,7 @@ const ExerciseDetail = () => {
 
   return (
     <>
+      {/* Popup shown from the "approved" state; confirm dialog guards the Send Request call */}
       <ApprovalPopup open={showApproval} onClose={() => setShowApproval(false)} exerciseTitle={title} />
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>

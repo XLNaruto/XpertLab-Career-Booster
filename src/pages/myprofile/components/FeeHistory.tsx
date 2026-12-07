@@ -1,3 +1,7 @@
+/**
+ * "Fee History" tab of the My Profile page (MyProfile.tsx). READ-ONLY: per-course fee summary + payment list modal.
+ * Data from `private/trainee/paymenthistory/list`. Last tab, so it has no save step.
+ */
 import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { motion } from "framer-motion";
@@ -51,6 +55,7 @@ const rupees = (amount: any) => {
   });
 };
 
+// One payment row (shown in the modal table).
 type PaymentRecord = {
   paymenthistoryId: string;
   receiptNumber?: string;
@@ -63,6 +68,7 @@ type PaymentRecord = {
   course?: string;
 };
 
+// One course with its fee totals and payment list, as returned by the API.
 type CourseFeeGroup = {
   traineecourseId: string;
   course?: string;
@@ -76,12 +82,14 @@ type CourseFeeGroup = {
   pendingFees: number;
 };
 
+/** Fee history view: loading skeleton, empty state, summary cards, course cards and a details dialog. */
 const FeeHistory = () => {
   const { getValues } = useFormContext<ProfileFormData>();
   const [groups, setGroups] = useState<CourseFeeGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<CourseFeeGroup | null>(null);
 
+  // Fetch payments for the logged-in trainee (traineeId from cookie; traineecourseId if Course tab loaded it).
   const feeHistoryApiCall = async () => {
     setLoading(true);
     const traineeId = getEncodedCookie("traineeId");
@@ -108,6 +116,7 @@ const FeeHistory = () => {
     setLoading(false);
   };
 
+  // On mount (each time the tab is opened): load fee history.
   useEffect(() => {
     feeHistoryApiCall();
     // eslint-disable-next-line react-hooks/exhaustive-deps

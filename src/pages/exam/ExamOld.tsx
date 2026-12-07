@@ -1,5 +1,10 @@
+/**
+ * Legacy – not imported anywhere; kept for reference.
+ * Old static exam list using hard-coded mock data (replaced by Exam.tsx at /exam).
+ */
 import { FileText, Clock, BookOpen, Award } from "lucide-react";
 
+// Hard-coded mock exams (no API).
 const exams = [
   { id: "html-exam", title: "HTML5 Fundamentals", tech: "HTML5", questions: 25, duration: "45 min", difficulty: "Easy", diffColor: "bg-green-100 text-green-700", status: "Available", statusColor: "bg-secondary/10 text-secondary" },
   { id: "css-exam", title: "CSS3 & Responsive Design", tech: "CSS3", questions: 30, duration: "60 min", difficulty: "Medium", diffColor: "bg-amber-100 text-amber-700", status: "Available", statusColor: "bg-secondary/10 text-secondary" },
@@ -9,6 +14,7 @@ const exams = [
   { id: "node-exam", title: "Node.js & Express APIs", tech: "Node.js", questions: 28, duration: "55 min", difficulty: "Medium", diffColor: "bg-amber-100 text-amber-700", status: "Upcoming", statusColor: "bg-muted text-muted-foreground" },
 ];
 
+// Renders stats + exam cards from the mock list; buttons have no handlers.
 const Exam = () => {
   return (
     <div className="flex-1 px-10 pb-10">
